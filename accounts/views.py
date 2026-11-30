@@ -1084,6 +1084,22 @@ def upload_batch(request):
                 transect.coverage_category = data['coverage_class'] or ''
                 transect.save(update_fields=['coverage_percent', 'coverage_category'])
 
+            if existing_batch is not None:
+                recipients = User.objects.filter(
+                    Q(pk=batch.user_id) | Q(pk__in=batch.surveyors.values('pk')),
+                    is_active=True, role__in=('researcher', 'admin'),
+                ).exclude(pk=request.user.pk)
+                detail_url = reverse('batch_detail', args=[batch.pk])
+                Notification.objects.bulk_create([
+                    Notification(
+                        recipient_id=recipient_id,
+                        verb='transect_added',
+                        message=f'Transect {number} was added to {batch.name}.',
+                        url=detail_url,
+                    )
+                    for recipient_id in recipients.values_list('pk', flat=True)
+                ])
+
         messages.success(
             request,
             f'Transect {number} saved. Add the next transect for this site, or click "Start new site".'

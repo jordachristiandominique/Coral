@@ -10,7 +10,7 @@ from django.urls import reverse
 from PIL import Image
 from openpyxl import load_workbook
 
-from .models import DataRepository, SurveyImage, Transect, User
+from .models import DataRepository, Notification, SurveyImage, Transect, User
 from .survey_validation import validate_quadrat_payload
 from .representative_points import representative_counts
 from .excel_export import build_batch_coverage_workbook
@@ -156,7 +156,7 @@ class ReviewedUploadTests(TestCase):
         self.override.enable()
         self.addCleanup(self.override.disable)
 
-    def submit(self, payload):
+    def submit(self, payload, **fields):
         content = BytesIO()
         Image.new('RGB', (32, 24)).save(content, format='PNG')
         return self.client.post(reverse('upload_batch'), {
@@ -164,7 +164,34 @@ class ReviewedUploadTests(TestCase):
             'surveyor_names': 'Reviewer', 'area_name': 'Test reef', 'latitude': '7', 'longitude': '125',
             'images': SimpleUploadedFile('review.png', content.getvalue(), content_type='image/png'),
             'image_quadrat_1': json.dumps(payload),
+            **fields,
         })
+
+    def test_appending_a_transect_notifies_other_active_repository_participants(self):
+        payload = representative_payload()
+        self.assertEqual(self.submit(payload).status_code, 302)
+        batch = DataRepository.objects.get()
+        alerts = Notification.objects.filter(verb='transect_added')
+        self.assertFalse(alerts.exists())
+
+        administrator = User.objects.create_user(username='upload-admin', role='admin')
+        tagged = User.objects.create_user(username='tagged-surveyor', role='researcher')
+        inactive = User.objects.create_user(username='inactive-surveyor', role='researcher', is_active=False)
+        User.objects.create_user(username='unrelated-surveyor', role='researcher')
+        batch.surveyors.add(self.user, administrator, tagged, inactive)
+        self.client.force_login(administrator)
+        self.submit({'review': {'version': 1, 'confirmed': False}}, existing_batch_id=batch.pk)
+        self.assertEqual(batch.transects.count(), 1)
+        self.assertFalse(alerts.exists())
+
+        self.assertEqual(self.submit(payload, existing_batch_id=batch.pk).status_code, 302)
+        self.assertEqual(batch.transects.count(), 2)
+        detail_url = reverse('batch_detail', args=[batch.pk])
+        message = f'Transect 2 was added to {batch.name}.'
+        self.assertCountEqual(
+            alerts.values_list('recipient_id', 'message', 'url'),
+            [(self.user.pk, message, detail_url), (tagged.pk, message, detail_url)],
+        )
 
     def test_confirmed_upload_saves_points_and_canonical_hcc(self):
         payload = reviewed_payload()
