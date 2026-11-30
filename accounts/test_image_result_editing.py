@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from .models import DataRepository, SurveyImage, Transect, User, compute_site_hcc
+from .models import DataRepository, Notification, SurveyImage, Transect, User, compute_site_hcc
 from .test_upload_review import representative_payload
 
 
@@ -60,6 +60,8 @@ class ImageResultEditingTests(TestCase):
         self.assertEqual(self.batch.transects.count(), 1)
 
     def test_stale_save_and_invalid_points_leave_existing_results_intact(self):
+        member = User.objects.create_user(username='waiting-for-edit', role='researcher')
+        self.batch.surveyors.add(member)
         data = self.post_data()
         original = deepcopy(self.photo.point_classes)
         self.photo.analysis_review = {**self.photo.analysis_review, 'square_lock': True}
@@ -70,6 +72,53 @@ class ImageResultEditingTests(TestCase):
         self.assertEqual(self.client.post(self.url, self.post_data(bad)).status_code, 400)
         self.photo.refresh_from_db()
         self.assertEqual(self.photo.point_classes, original)
+        self.assertFalse(Notification.objects.filter(recipient=member, verb='analysis_corrected').exists())
+
+    def test_corrected_analysis_notifies_participants_with_the_change_in_site_hcc(self):
+        admin = User.objects.create_user(username='correcting-admin', role='admin')
+        member = User.objects.create_user(username='review-collaborator', role='researcher')
+        inactive = User.objects.create_user(username='inactive-collaborator', role='researcher', is_active=False)
+        User.objects.create_user(username='unrelated-researcher', role='researcher')
+        self.batch.surveyors.add(self.owner, admin, member, inactive)
+        other_transect = Transect.objects.create(batch=self.batch, number=2)
+        SurveyImage.objects.create(
+            batch=self.batch, transect=other_transect, image='other-transect.png',
+            quadrat_rect=self.payload['rect'], quadrat_points=self.payload['points'],
+            point_classes=['Hard Coral'] * 10,
+        )
+        self.client.force_login(admin)
+        changed = deepcopy(self.payload)
+        changed['analysis']['boxes'][0]['class_name'] = 'Soft Coral'
+        changed['point_classes'] = ['Soft Coral'] * 8 + ['Other Substrate'] * 2
+        self.assertEqual(self.client.post(self.url, self.post_data(changed)).status_code, 200)
+
+        alerts = Notification.objects.filter(verb='analysis_corrected')
+        url = reverse('batch_detail', args=[self.batch.pk])
+        expected = 'A reviewed image result was updated in Edit Reef. Site HCC changed from 75% to 50%.'
+        self.assertCountEqual(alerts.values_list('recipient_id', 'message', 'url'), [
+            (self.owner.pk, expected, url), (member.pk, expected, url),
+        ])
+        self.assertEqual(self.client.post(self.url, self.post_data(changed)).status_code, 200)
+        self.assertEqual(alerts.count(), 2)
+        self.client.force_login(member)
+        feed = self.client.get(reverse('notification_feed')).json()
+        self.assertEqual(feed['unread_count'], 1)
+        self.assertEqual(feed['items'][0]['message'], expected)
+
+    def test_marker_correction_without_hcc_change_still_notifies(self):
+        member = User.objects.create_user(username='marker-collaborator', role='researcher')
+        self.batch.surveyors.add(member)
+        preference = deepcopy(self.payload)
+        preference['analysis']['square_lock'] = True
+        self.assertEqual(self.client.post(self.url, self.post_data(preference)).status_code, 200)
+        self.assertFalse(Notification.objects.filter(verb='analysis_corrected').exists())
+
+        changed = deepcopy(preference)
+        changed['points'][0]['x'] = .2
+        self.assertEqual(self.client.post(self.url, self.post_data(changed)).status_code, 200)
+        note = Notification.objects.get(verb='analysis_corrected')
+        self.assertEqual(note.recipient, member)
+        self.assertEqual(note.message, 'A reviewed image result was updated in Edit Reef.')
 
     def test_shared_users_cannot_edit_but_administrators_can(self):
         data = self.post_data()

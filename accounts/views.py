@@ -807,6 +807,21 @@ def _set_repository_surveyors(batch, surveyors, actor):
         ])
 
 
+def _repository_notification_recipient_ids(batch, actor):
+    return User.objects.filter(
+        Q(pk=batch.user_id) | Q(pk__in=batch.surveyors.values('pk')),
+        is_active=True, role__in=('researcher', 'admin'),
+    ).exclude(pk=actor.pk).values_list('pk', flat=True)
+
+
+def _notify_repository_participants(batch, recipient_ids, verb, message):
+    url = reverse('batch_detail', args=[batch.pk])
+    Notification.objects.bulk_create([
+        Notification(recipient_id=recipient_id, verb=verb, message=message, url=url)
+        for recipient_id in recipient_ids
+    ])
+
+
 @login_required(login_url='login')
 def manage_users(request):
     """Allow admin to view and manage active users."""
@@ -1085,20 +1100,10 @@ def upload_batch(request):
                 transect.save(update_fields=['coverage_percent', 'coverage_category'])
 
             if existing_batch is not None:
-                recipients = User.objects.filter(
-                    Q(pk=batch.user_id) | Q(pk__in=batch.surveyors.values('pk')),
-                    is_active=True, role__in=('researcher', 'admin'),
-                ).exclude(pk=request.user.pk)
-                detail_url = reverse('batch_detail', args=[batch.pk])
-                Notification.objects.bulk_create([
-                    Notification(
-                        recipient_id=recipient_id,
-                        verb='transect_added',
-                        message=f'Transect {number} was added to {batch.name}.',
-                        url=detail_url,
-                    )
-                    for recipient_id in recipients.values_list('pk', flat=True)
-                ])
+                _notify_repository_participants(
+                    batch, _repository_notification_recipient_ids(batch, request.user),
+                    'transect_added', f'Transect {number} was added to {batch.name}.',
+                )
 
         messages.success(
             request,
@@ -1484,10 +1489,29 @@ def edit_image_result(request, image_id):
             if request.POST.get('revision') != revision(image):
                 return JsonResponse({'error': 'These results changed after this editor opened. Open the image again to load the latest results.'}, status=409)
             coverage = compute_coverage(payload['point_classes'])
+            old_review = image.analysis_review if isinstance(image.analysis_review, dict) else {}
+            new_review = payload.get('analysis') or {}
+            # Square lock is an editor preference, separate from the review result.
+            review_changed = (
+                image.quadrat_rect != payload['rect']
+                or image.quadrat_points != payload['points']
+                or image.point_classes != payload['point_classes']
+                or {key: value for key, value in old_review.items() if key != 'square_lock'}
+                != {key: value for key, value in new_review.items() if key != 'square_lock'}
+            )
+            recipients = list(_repository_notification_recipient_ids(batch, request.user)) if review_changed else []
+            hcc_may_change = (
+                bool(recipients) and image.transect_id is not None
+                and compute_coverage(image.point_classes)['percent'] != coverage['percent']
+            )
+            previous_hcc = None
+            if hcc_may_change:
+                previous_batch = DataRepository.objects.prefetch_related('transects__images').get(pk=batch.pk)
+                previous_hcc = compute_site_hcc(previous_batch)['site_percent']
             image.quadrat_rect = payload['rect']
             image.quadrat_points = payload['points']
             image.point_classes = payload['point_classes']
-            image.analysis_review = payload.get('analysis') or {}
+            image.analysis_review = new_review
             image.coverage_percent = Decimal(str(coverage['percent'])).quantize(Decimal('0.01'))
             image.coverage_category = coverage['coverage_class'] or ''
             image.save(update_fields=['quadrat_rect', 'quadrat_points', 'point_classes',
@@ -1499,6 +1523,15 @@ def edit_image_result(request, image_id):
                 transect.coverage_percent = result['percent']
                 transect.coverage_category = result['coverage_class'] or ''
                 transect.save(update_fields=['coverage_percent', 'coverage_category'])
+            if recipients:
+                message = f'A reviewed image result was updated in {batch.name}.'
+                current_hcc = site['site_percent']
+                if hcc_may_change and current_hcc is not None and current_hcc != previous_hcc:
+                    if previous_hcc is None:
+                        message += f' Site HCC is now {current_hcc:g}%.'
+                    else:
+                        message += f' Site HCC changed from {previous_hcc:g}% to {current_hcc:g}%.'
+                _notify_repository_participants(batch, recipients, 'analysis_corrected', message)
         messages.success(request, 'Image results updated.')
         return JsonResponse({'redirect_url': reverse('batch_detail', args=[batch.pk])})
 

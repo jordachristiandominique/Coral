@@ -358,13 +358,14 @@ class Report(models.Model):
 class Notification(models.Model):
     """A short in-app message shown in the navbar bell dropdown.
 
-    Created for registration, approval, repository sharing, and added transects.
+    Created for account and survey events.
     """
     VERB_CHOICES = [
         ('registration_pending', 'New registration pending approval'),
         ('account_approved', 'Account approved'),
         ('repository_shared', 'Repository shared'),
         ('transect_added', 'Transect added'),
+        ('analysis_corrected', 'Saved analysis corrected'),
     ]
 
     recipient = models.ForeignKey(
