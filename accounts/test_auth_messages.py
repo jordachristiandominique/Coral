@@ -48,7 +48,7 @@ class SocialLoginApprovalMessageTests(TestCase):
         self.client.force_login(user)
         response = self.client.get(reverse('pending_approval'))
         self.assertContains(response, 'Account Pending Approval')
-        self.assertContains(response, 'check your approval status')
+        self.assertContains(response, 'This page will show when your')
         self.assertNotContains(response, '24-48')
         self.assertNotContains(response, 'email notification')
         self.assertRedirects(self.client.get(reverse('researcher_dashboard')), reverse('pending_approval'))

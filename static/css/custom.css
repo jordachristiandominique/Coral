@@ -343,6 +343,25 @@ button[type="submit"]:hover {
     border-color: #c3e6cb;
 }
 
+[data-notification-feed] [hidden],
+[data-pending-review][hidden],
+[data-pending-intro][hidden] {
+    display: none !important;
+}
+
+.notif-item .notif-item-action {
+    align-self: flex-start;
+    margin-top: 2px;
+}
+
+.notif-item a.notif-item-msg {
+    overflow-wrap: anywhere;
+}
+
+[data-approval-result] .btn {
+    margin-top: 0.5rem;
+}
+
 .alert-danger {
     background-color: #f8d7da;
     color: #721c24;

@@ -18,7 +18,7 @@ def notify_admins_of_new_registration(sender, instance, created, **kwargs):
 
     name = instance.get_full_name() or instance.username
     url = reverse('accept_researcher')
-    admins = User.objects.filter(role='admin')
+    admins = User.objects.filter(role='admin', is_active=True)
     Notification.objects.bulk_create([
         Notification(
             recipient=admin,

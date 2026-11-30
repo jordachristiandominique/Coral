@@ -11,7 +11,7 @@ def notifications(request):
     if not user or not user.is_authenticated:
         return {}
 
-    qs = user.notifications.all()
+    qs = user.notifications.order_by('-created_at', '-pk')
     return {
         'nav_notifications': qs[:10],
         'nav_unread_count': qs.filter(is_read=False).count(),

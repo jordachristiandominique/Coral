@@ -731,15 +731,16 @@ def accept_researcher(request):
                     messages.error(request, 'Pending user not found or already processed.')
             else:
                 try:
-                    pending_user = User.objects.get(id=user_id, role='pending')
-                    pending_user.role = 'researcher'
-                    pending_user.save(update_fields=['role', 'updated_at'])
-                    Notification.objects.create(
-                        recipient=pending_user,
-                        verb='account_approved',
-                        message='Your account has been approved — welcome to CoralSense!',
-                        url=reverse('researcher_dashboard'),
-                    )
+                    with transaction.atomic():
+                        pending_user = User.objects.select_for_update().get(id=user_id, role='pending')
+                        pending_user.role = 'researcher'
+                        pending_user.save(update_fields=['role', 'updated_at'])
+                        Notification.objects.create(
+                            recipient=pending_user,
+                            verb='account_approved',
+                            message='Your account has been approved — welcome to CoralSense!',
+                            url=reverse('researcher_dashboard'),
+                        )
                     messages.success(request, f'{pending_user.get_full_name() or pending_user.email} has been approved.')
                 except User.DoesNotExist:
                     messages.error(request, 'Pending user not found or already processed.')
@@ -756,11 +757,54 @@ def accept_researcher(request):
 
 
 @login_required(login_url='login')
+@never_cache
+@require_http_methods(["GET"])
+def notification_feed(request):
+    notifications = request.user.notifications.order_by('-created_at', '-pk')
+    return JsonResponse({
+        'items': list(notifications.values('id', 'verb', 'message', 'url', 'is_read', 'created_at')[:10]),
+        'unread_count': notifications.filter(is_read=False).count(),
+        'researcher_approved': request.user.is_researcher(),
+    })
+
+
+@login_required(login_url='login')
+@csrf_protect
+@require_http_methods(["POST"])
+def notification_status(request):
+    notification_id = request.POST.get('id', '')
+    is_read = request.POST.get('is_read')
+    if not notification_id.isascii() or not notification_id.isdecimal() or len(notification_id) > 18 or is_read not in ('true', 'false'):
+        return JsonResponse({'error': 'Invalid notification status.'}, status=400)
+    updated = request.user.notifications.filter(pk=int(notification_id)).update(is_read=is_read == 'true')
+    if not updated:
+        return JsonResponse({'error': 'Notification not found.'}, status=404)
+    return JsonResponse({'ok': True})
+
+
+@login_required(login_url='login')
+@csrf_protect
 @require_http_methods(["POST"])
 def notifications_mark_read(request):
     """Mark all of the current user's notifications as read (navbar bell)."""
     updated = request.user.notifications.filter(is_read=False).update(is_read=True)
     return JsonResponse({'ok': True, 'updated': updated})
+
+
+def _set_repository_surveyors(batch, surveyors, actor):
+    """Save the tags and notify newly added collaborators in the same transaction."""
+    previous_ids = set(batch.surveyors.values_list('pk', flat=True))
+    batch.surveyors.set(surveyors)
+    recipient_ids = {user.pk for user in surveyors} - previous_ids - {actor.pk, batch.user_id}
+    if recipient_ids:
+        url = reverse('batch_detail', args=[batch.pk])
+        Notification.objects.bulk_create([
+            Notification(
+                recipient_id=recipient_id, verb='repository_shared',
+                message=f'A survey repository was shared with you: {batch.name}', url=url,
+            )
+            for recipient_id in recipient_ids
+        ])
 
 
 @login_required(login_url='login')
@@ -998,7 +1042,7 @@ def upload_batch(request):
                     latitude=latitude,
                     longitude=longitude,
                 )
-                batch.surveyors.set(surveyor_form.cleaned_data['surveyor_ids'])
+                _set_repository_surveyors(batch, surveyor_form.cleaned_data['surveyor_ids'], request.user)
 
             # One transect per submit, appended after any existing transects.
             # All transects in a site share the site's single location.
@@ -1546,7 +1590,7 @@ def batch_detail(request, batch_id):
                     'longitude',
                 ])
                 if tags_submitted:
-                    batch.surveyors.set(surveyor_form.cleaned_data['surveyor_ids'])
+                    _set_repository_surveyors(batch, surveyor_form.cleaned_data['surveyor_ids'], request.user)
 
                 for image in images:
                     desc = request.POST.get(f'image_desc_{image.id}', '').strip()

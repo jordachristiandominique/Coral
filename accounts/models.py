@@ -358,12 +358,12 @@ class Report(models.Model):
 class Notification(models.Model):
     """A short in-app message shown in the navbar bell dropdown.
 
-    Created for workflow events: a new pending registration (recipients = admins)
-    and an account approval (recipient = the approved user).
+    Created for registration, approval, and repository sharing events.
     """
     VERB_CHOICES = [
         ('registration_pending', 'New registration pending approval'),
         ('account_approved', 'Account approved'),
+        ('repository_shared', 'Repository shared'),
     ]
 
     recipient = models.ForeignKey(

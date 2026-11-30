@@ -1,27 +1,30 @@
 {% load static %}
 <div class="nav-actions">
-    <div class="notif-menu" data-notif-menu>
-        <button class="nav-bell" type="button" aria-haspopup="true" aria-expanded="false"
+    <div class="notif-menu" data-notif-menu data-notification-feed="{% url 'notification_feed' %}">
+        <button class="nav-bell" type="button" aria-controls="notification-panel" aria-expanded="false"
             aria-label="Notifications" title="Notifications" data-notif-trigger>
             <svg class="nav-bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                 <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
             </svg>
-            {% if nav_unread_count %}<span class="nav-bell-badge" data-notif-badge>{{ nav_unread_count }}</span>{% endif %}
+            <span class="nav-bell-badge" data-notif-badge aria-live="polite"{% if not nav_unread_count %} hidden{% endif %}>{{ nav_unread_count }}</span>
         </button>
-        <div class="notif-dropdown" role="menu" aria-label="Notifications" data-notif-dropdown
-            data-markread-url="{% url 'notifications_mark_read' %}" data-csrf="{{ csrf_token }}">
+        <div class="notif-dropdown" id="notification-panel" role="region" aria-label="Notifications" data-notif-dropdown
+            data-markread-url="{% url 'notifications_mark_read' %}" data-status-url="{% url 'notification_status' %}" data-csrf="{{ csrf_token }}">
             <div class="notif-dropdown-head">
                 <span class="notif-dropdown-title">Notifications</span>
-                {% if nav_notifications %}<button type="button" class="notif-markread" data-notif-markread>Mark all read</button>{% endif %}
+                <button type="button" class="notif-markread" data-notif-markread{% if not nav_unread_count %} hidden{% endif %}>Mark all read</button>
             </div>
-            <div class="notif-list">
+            <div class="notif-list" data-notif-list>
                 {% for n in nav_notifications %}
-                <a href="{{ n.url|default:'#' }}" class="notif-item{% if not n.is_read %} is-unread{% endif %}" role="menuitem">
+                <div class="notif-item{% if not n.is_read %} is-unread{% endif %}" data-notif-id="{{ n.id }}">
+                    {% if n.url %}<a class="notif-item-msg" href="{{ n.url }}">{{ n.message }}</a>{% else %}
                     <span class="notif-item-msg">{{ n.message }}</span>
+                    {% endif %}
                     <span class="notif-item-time">{{ n.created_at|timesince }} ago</span>
-                </a>
+                    <button type="button" class="notif-markread notif-item-action" data-notif-status="{% if n.is_read %}false{% else %}true{% endif %}">{% if n.is_read %}Mark as unread{% else %}Mark as read{% endif %}</button>
+                </div>
                 {% empty %}
                 <p class="notif-empty">You have no notifications yet.</p>
                 {% endfor %}

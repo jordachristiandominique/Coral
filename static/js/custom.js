@@ -705,29 +705,6 @@ const initializeCoralSense = () => {
     const notifDropdown = document.querySelector('[data-notif-dropdown]');
 
     if (notifMenu && notifTrigger && notifDropdown) {
-        const markReadUrl = notifDropdown.getAttribute('data-markread-url');
-        const csrf = notifDropdown.getAttribute('data-csrf') || '';
-
-        const clearUnread = function () {
-            const badge = notifMenu.querySelector('[data-notif-badge]');
-            if (badge) { badge.remove(); }
-            notifDropdown.querySelectorAll('.notif-item.is-unread').forEach(function (item) {
-                item.classList.remove('is-unread');
-            });
-            const markBtn = notifDropdown.querySelector('[data-notif-markread]');
-            if (markBtn) { markBtn.remove(); }
-        };
-
-        const markAllRead = function () {
-            if (markReadUrl) {
-                fetch(markReadUrl, {
-                    method: 'POST',
-                    headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'XMLHttpRequest' }
-                }).catch(function () { /* non-blocking */ });
-            }
-            clearUnread();
-        };
-
         const closeNotif = function () {
             notifMenu.classList.remove('is-open');
             notifTrigger.setAttribute('aria-expanded', 'false');
@@ -746,19 +723,7 @@ const initializeCoralSense = () => {
             notifMenu.classList.add('is-open');
             notifTrigger.setAttribute('aria-expanded', 'true');
 
-            // Opening the bell counts as having seen them.
-            if (notifMenu.querySelector('[data-notif-badge]')) {
-                markAllRead();
-            }
         });
-
-        const markReadBtn = notifDropdown.querySelector('[data-notif-markread]');
-        if (markReadBtn) {
-            markReadBtn.addEventListener('click', function (event) {
-                event.stopPropagation();
-                markAllRead();
-            });
-        }
 
         document.addEventListener('click', function (event) {
             if (!notifMenu.contains(event.target)) {
@@ -767,8 +732,9 @@ const initializeCoralSense = () => {
         });
 
         document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape' && notifMenu.classList.contains('is-open')) {
                 closeNotif();
+                notifTrigger.focus();
             }
         });
     }

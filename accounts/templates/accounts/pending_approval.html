@@ -10,17 +10,23 @@
                 <div class="card-body text-center">
                     <div style="font-size: 3rem; margin-bottom: 1rem;">⏳</div>
 
-                    <h2 class="mb-4"><strong>Account Pending Approval</strong></h2>
+                    <h2 class="mb-4"><strong data-approval-heading>Account Pending Approval</strong></h2>
 
-                    <p class="text-muted mb-4">
+                    <p class="text-muted mb-4" data-pending-intro>
                         Thank you for registering with CoralSense! Your account is currently pending approval from our
                         administration team.
                     </p>
 
-                    <div class="alert alert-info">
+                    <div class="alert alert-info" data-pending-review>
                         <strong>What's next?</strong><br>
-                        Our administration team will review your registration. You can check your approval status
-                        by signing in again. Once approved, you can access the research workspace.
+                        Our administration team will review your registration. This page will show when your
+                        account is approved.
+                    </div>
+                    <div data-notification-feed="{% url 'notification_feed' %}" data-approval-panel role="status">
+                        <div class="alert alert-success" data-approval-result hidden>
+                            <p>Your account has been approved.</p>
+                            <a href="{% url 'researcher_dashboard' %}" class="btn btn-primary">Open research workspace</a>
+                        </div>
                     </div>
 
                     <div style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
