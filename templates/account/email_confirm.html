@@ -1,0 +1,18 @@
+{% extends 'accounts/email_verification_base.html' %}
+
+{% block title %}Verify email | CoralSense{% endblock %}
+
+{% block verification_content %}
+{% if can_confirm %}
+<h1 id="verification-title">Verify your email</h1>
+<p>Confirm <strong>{{ email }}</strong> as the email address for your CoralSense account.</p>
+<form method="post">
+    {% csrf_token %}
+    <button class="btn btn-primary" type="submit">Verify email</button>
+</form>
+{% else %}
+<h1 id="verification-title">Verification link unavailable</h1>
+<p>This link may have expired, changed, or already been used. Sign in to continue or request a new link.</p>
+<a class="btn btn-primary" href="{% url 'login' %}">Sign in to CoralSense</a>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'accounts/email_verification_base.html' %}
+
+{% block title %}Check your email | CoralSense{% endblock %}
+
+{% block verification_content %}
+<h1 id="verification-title">Check your email</h1>
+{% if verification_email %}
+<p>Look for the verification email at <strong>{{ verification_email }}</strong> and open its link. Once you verify your email, a CoralSense administrator can review your registration.</p>
+<p>Check your spam folder if you cannot find the message.</p>
+<form method="post">
+    {% csrf_token %}
+    <button class="btn btn-primary" type="submit">Resend verification email</button>
+</form>
+{% else %}
+<p>Contact your CoralSense administrator to add an email address to your account.</p>
+{% endif %}
+<a href="{% url 'login' %}">Return to sign in</a>
+{% endblock %}

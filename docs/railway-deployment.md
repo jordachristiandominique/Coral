@@ -43,6 +43,15 @@ editor. Keep it out of Git and screenshots.
 the hosted settings in the existing settings module. The default local setup
 continues to use its development configuration. Railway supplies `PORT`.
 
+### Registration verification email
+
+To send verification emails through Resend, verify a sending domain in Resend and
+add `RESEND_API_KEY` and `DEFAULT_FROM_EMAIL` to the application service.
+Set `DEFAULT_FROM_EMAIL` to a sender on the verified domain, for example
+`CoralSense <verify@example.com>`. Keep the API key in Railway's private variables.
+The app uses `RAILWAY_PUBLIC_DOMAIN` for the HTTPS verification link and logo.
+Locally, the development server prints the verification email in the terminal.
+
 ## 3. Attach persistent storage
 
 Attach a volume to the application service and mount it at `/data`. PostgreSQL

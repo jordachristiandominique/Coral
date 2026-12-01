@@ -4,6 +4,7 @@ from . import views
 urlpatterns = [
     # Authentication URLs
     path('register/', views.register, name='register'),
+    path('verify-email/', views.verify_registration_email, name='verify_registration_email'),
     path('login/', views.login_view, name='login'),
     path('logout/', views.logout_view, name='logout'),
     path('pending-approval/', views.pending_approval, name='pending_approval'),

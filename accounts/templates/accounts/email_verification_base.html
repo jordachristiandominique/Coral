@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="{% static 'css/email_verification.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="email-verification card" aria-labelledby="verification-title">
+    <div class="card-body">
+        <img src="{% static 'images/logo.png' %}" width="44" height="44" alt="CoralSense">
+        {% block verification_content %}{% endblock %}
+    </div>
+</section>
+{% endblock %}

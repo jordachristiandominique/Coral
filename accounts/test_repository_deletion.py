@@ -68,7 +68,9 @@ class RepositoryDeletionTests(TestCase):
         self.assertEqual(self.client.post(self.url).status_code, 404)
         other.role = 'pending'
         other.save(update_fields=['role'])
-        self.assertRedirects(self.client.post(self.url), reverse('pending_approval'))
+        self.assertRedirects(
+            self.client.post(self.url), reverse('pending_approval'), fetch_redirect_response=False,
+        )
         self.client.logout()
         self.assertEqual(self.client.post(self.url).status_code, 302)
         self.assertTrue(DataRepository.objects.filter(pk=self.repository.pk).exists())
@@ -186,7 +188,10 @@ class RepositoryDeletionTests(TestCase):
         self.assertEqual(self.client.post(url, {'is_map_visible': 'false'}).status_code, 404)
         other.role = 'pending'
         other.save(update_fields=['role'])
-        self.assertRedirects(self.client.post(url, {'is_map_visible': 'false'}), reverse('pending_approval'))
+        self.assertRedirects(
+            self.client.post(url, {'is_map_visible': 'false'}),
+            reverse('pending_approval'), fetch_redirect_response=False,
+        )
         self.repository.refresh_from_db()
         self.assertTrue(self.repository.is_map_visible)
 

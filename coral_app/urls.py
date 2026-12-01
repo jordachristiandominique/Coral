@@ -15,11 +15,12 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
 from . import views
 from accounts.media_views import uploaded_media
+from accounts.email_verification import RegistrationEmailConfirmView
 
 urlpatterns = [
     path('healthz/', views.health, name='health'),
@@ -28,6 +29,7 @@ urlpatterns = [
     path('public-dashboard/', views.public_dashboard, name='public_dashboard'),
     path('admin/', admin.site.urls),
     path('accounts/', include('accounts.urls')),
+    re_path(r'^oauth/confirm-email/(?P<key>[-:\w]+)/$', RegistrationEmailConfirmView.as_view()),
     path('oauth/', include('allauth.urls')),
 ]
 

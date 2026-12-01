@@ -1,0 +1,19 @@
+.email-verification {
+    width: min(100% - 2rem, 31rem);
+    margin: clamp(2rem, 9vw, 5rem) auto;
+    overflow-wrap: anywhere;
+}
+
+.email-verification .card-body {
+    padding: clamp(1.25rem, 5vw, 2.25rem);
+}
+
+.email-verification h1 {
+    margin: 0.75rem 0;
+    font-size: clamp(1.4rem, 4vw, 1.85rem);
+    color: var(--primary-color);
+}
+
+.email-verification form {
+    margin: 1.25rem 0 0.75rem;
+}

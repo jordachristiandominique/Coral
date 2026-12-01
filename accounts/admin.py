@@ -1,11 +1,31 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.forms import UserChangeForm
+from django.core.exceptions import ValidationError
+
+from .email_verification import has_verified_registration_email
 from .models import User, DataRepository, SurveyImage, Report
+
+
+class CoralSenseAdminUserChangeForm(UserChangeForm):
+    class Meta(UserChangeForm.Meta):
+        model = User
+
+    def clean(self):
+        data = super().clean()
+        if not self.instance.is_pending():
+            return data
+        if data.get('role', 'pending') != 'pending' or data.get('is_staff') or data.get('is_superuser'):
+            email_changed = data.get('email', '').casefold() != self.instance.email.casefold()
+            if email_changed or not has_verified_registration_email(self.instance):
+                raise ValidationError('The account must verify its email before access can be granted.')
+        return data
 
 
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
     """Custom admin for User model"""
+    form = CoralSenseAdminUserChangeForm
     fieldsets = UserAdmin.fieldsets + (
         ('User Role', {'fields': ('role',)}),
     )

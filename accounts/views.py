@@ -7,6 +7,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date
 from io import BytesIO
 
+from allauth.account.models import EmailAddress
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
@@ -20,12 +21,15 @@ from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Avg, Count, Max, Q
-from django.db.models.functions import TruncMonth
+from django.db.models import Avg, Count, Exists, Max, OuterRef, Q
+from django.db.models.functions import Lower, TruncMonth
 from django.db.models import Count, Avg
 from django.http import HttpResponse, JsonResponse
 from .forms import CustomUserCreationForm, LoginForm, CustomPasswordResetForm, CustomSetPasswordForm
 from .forms import SurveyorTagsForm, surveyor_names_with_tags
+from .email_verification import (
+    VERIFICATION_USER_SESSION_KEY, has_verified_registration_email, request_registration_verification,
+)
 from .models import (
     User, DataRepository, SurveyImage, Transect, Notification, POINT_CLASS_CODES,
     NATIONAL_HCC_AVERAGE, compute_coverage, classify_hcc, compute_site_hcc,
@@ -74,13 +78,7 @@ def register(request):
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
         if form.is_valid():
-            user = form.save()
-            messages.success(
-                request,
-                'Registration successful! Your account is pending approval. '
-                'Please wait for the administrator to review your registration.'
-            )
-            return redirect('login')
+            return request_registration_verification(request, form.save(), signup=True)
         else:
             for field, errors in form.errors.items():
                 for error in errors:
@@ -92,6 +90,24 @@ def register(request):
         'form': form,
         'google_oauth_enabled': google_oauth_enabled,
     })
+
+
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+@never_cache
+def verify_registration_email(request):
+    user_id = request.session.get(VERIFICATION_USER_SESSION_KEY)
+    if not user_id:
+        return redirect('login')
+    user = User.objects.filter(pk=user_id, is_active=True, role='pending').first()
+    if user is None or has_verified_registration_email(user):
+        request.session.pop(VERIFICATION_USER_SESSION_KEY, None)
+        return redirect('login')
+    if request.method == 'POST':
+        if user.email:
+            return request_registration_verification(request, user)
+        return redirect('login')
+    return render(request, 'accounts/verify_registration_email.html', {'verification_email': user.email})
 
 
 @require_http_methods(["GET", "POST"])
@@ -117,10 +133,16 @@ def login_view(request):
             password = form.cleaned_data['password']
             
             try:
-                user = User.objects.get(email=email)
+                try:
+                    user = User.objects.get(email=email)
+                except User.DoesNotExist:
+                    user = User.objects.get(email__iexact=email)
                 user = authenticate(request, username=user.username, password=password)
                 
                 if user is not None:
+                    if user.is_pending() and not has_verified_registration_email(user):
+                        return request_registration_verification(request, user)
+                    request.session.pop(VERIFICATION_USER_SESSION_KEY, None)
                     login(request, user)
                     
                     if user.is_pending():
@@ -134,7 +156,7 @@ def login_view(request):
                         return redirect('researcher_dashboard')
                 else:
                     messages.error(request, 'Invalid email or password.')
-            except User.DoesNotExist:
+            except (User.DoesNotExist, User.MultipleObjectsReturned):
                 messages.error(request, 'Invalid email or password.')
     else:
         form = LoginForm()
@@ -161,6 +183,9 @@ def pending_approval(request):
             return redirect('admin:index')
         else:
             return redirect('researcher_dashboard')
+    if not has_verified_registration_email(request.user):
+        request.session[VERIFICATION_USER_SESSION_KEY] = request.user.pk
+        return redirect('verify_registration_email')
     
     context = {
         'user': request.user
@@ -733,6 +758,9 @@ def accept_researcher(request):
                 try:
                     with transaction.atomic():
                         pending_user = User.objects.select_for_update().get(id=user_id, role='pending')
+                        if not has_verified_registration_email(pending_user):
+                            messages.error(request, 'This account must verify its email before approval.')
+                            return redirect('accept_researcher')
                         pending_user.role = 'researcher'
                         pending_user.save(update_fields=['role', 'updated_at'])
                         Notification.objects.create(
@@ -747,7 +775,10 @@ def accept_researcher(request):
 
         return redirect('accept_researcher')
 
-    pending_researchers = User.objects.filter(role='pending').order_by('date_joined')
+    verified_email = EmailAddress.objects.filter(
+        user=OuterRef('pk'), verified=True,
+    ).alias(normalized_email=Lower('email')).filter(normalized_email=Lower(OuterRef('email')))
+    pending_researchers = User.objects.filter(role='pending').filter(Exists(verified_email)).order_by('date_joined')
     context = {
         'user': request.user,
         'generated_at': timezone.now(),

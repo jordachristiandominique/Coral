@@ -1,4 +1,5 @@
 from allauth.account.adapter import get_adapter
+from allauth.account.models import EmailAddress
 from allauth.core.context import request_context
 from django.contrib import messages
 from django.contrib.messages.storage.fallback import FallbackStorage
@@ -44,7 +45,8 @@ class SocialLoginApprovalMessageTests(TestCase):
                 self.assertIn('Successfully signed in', str(result[0]))
 
     def test_pending_page_sets_current_expectations_and_workspace_remains_guarded(self):
-        user = User.objects.create_user(username='waiting-google', role='pending')
+        user = User.objects.create_user(username='waiting-google', email='waiting@example.com', role='pending')
+        EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
         self.client.force_login(user)
         response = self.client.get(reverse('pending_approval'))
         self.assertContains(response, 'Account Pending Approval')

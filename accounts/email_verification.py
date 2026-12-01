@@ -1,0 +1,87 @@
+import json
+import logging
+from smtplib import SMTPException
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+from allauth.account.models import EmailAddress
+from allauth.account.utils import send_email_confirmation
+from allauth.account.views import ConfirmEmailView
+from django.conf import settings
+from django.contrib import messages
+from django.http import Http404
+from django.shortcuts import redirect
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
+
+
+logger = logging.getLogger(__name__)
+VERIFICATION_USER_SESSION_KEY = 'verification_user_id'
+
+
+@method_decorator(never_cache, name='dispatch')
+class RegistrationEmailConfirmView(ConfirmEmailView):
+    def post(self, *args, **kwargs):
+        try:
+            return super().post(*args, **kwargs)
+        except Http404:
+            self.object = None
+            return self.render_to_response(self.get_context_data())
+
+
+def has_verified_registration_email(user):
+    return bool(user.email) and EmailAddress.objects.filter(
+        user=user, email__iexact=user.email, verified=True,
+    ).exists()
+
+
+def request_registration_verification(request, user, *, signup=False):
+    request.session[VERIFICATION_USER_SESSION_KEY] = user.pk
+    if user.email:
+        EmailAddress.objects.get_or_create(
+            user=user, email=user.email.lower(), defaults={'primary': True},
+        )
+        try:
+            sent = send_email_confirmation(request, user, signup=signup, email=user.email)
+        except (OSError, SMTPException):
+            logger.warning('Verification email delivery failed for user %s', user.pk)
+            messages.error(request, 'We could not send the verification email. Please try again shortly.')
+        else:
+            if not sent:
+                messages.info(request, 'Use your most recent verification email or try resending in a few minutes.')
+    else:
+        messages.error(request, 'This account has no email address. Contact your CoralSense administrator.')
+    return redirect('verify_registration_email')
+
+
+def send_verification_message(message):
+    if not settings.RESEND_API_KEY:
+        if settings.RAILWAY_DEPLOYMENT and settings.EMAIL_BACKEND == 'django.core.mail.backends.console.EmailBackend':
+            raise OSError('No hosted verification email provider configured')
+        message.send()
+        return
+
+    payload = {
+        'from': message.from_email,
+        'to': message.to,
+        'subject': message.subject,
+        'text': message.body,
+        'html': next(content for content, kind in message.alternatives if kind == 'text/html'),
+    }
+    request = Request(
+        'https://api.resend.com/emails',
+        data=json.dumps(payload).encode('utf-8'),
+        headers={
+            'Authorization': f'Bearer {settings.RESEND_API_KEY}',
+            'Content-Type': 'application/json',
+            'User-Agent': 'CoralSense',
+        },
+        method='POST',
+    )
+    try:
+        with urlopen(request, timeout=10):
+            pass
+    except HTTPError as exc:
+        logger.warning('Verification email provider returned HTTP %s', exc.code)
+        exc.close()
+        raise OSError('Verification email provider rejected the message') from None

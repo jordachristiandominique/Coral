@@ -1,0 +1,126 @@
+import json
+from unittest.mock import patch
+from urllib.parse import urlsplit
+
+from allauth.account.adapter import get_adapter
+from allauth.account.models import EmailAddress
+from allauth.core.context import request_context
+from allauth.socialaccount.models import SocialLogin
+from django.core import mail
+from django.core.cache import cache
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+
+from .models import User
+
+
+class RegistrationEmailVerificationTests(TestCase):
+    email = 'new-researcher@example.com'
+    password = 'Wave-sandbar-2048!'
+
+    def setUp(self):
+        cache.clear()
+        self.admin = User.objects.create_user(username='review-admin', role='admin')
+        self.admin_client = Client()
+        self.admin_client.force_login(self.admin)
+        self.review_url = reverse('accept_researcher')
+        self.verify_url = reverse('verify_registration_email')
+        self.login_url = reverse('login')
+
+    def register(self):
+        response = self.client.post(reverse('register'), {
+            'email': self.email, 'first_name': 'Reef', 'last_name': 'Researcher',
+            'password1': self.password, 'password2': self.password,
+        })
+        self.assertRedirects(response, self.verify_url)
+        return User.objects.get(email=self.email)
+
+    def confirmation_url(self):
+        message = mail.outbox[-1]
+        url = next(line for line in message.body.splitlines() if line.startswith('http'))
+        return urlsplit(url).path
+
+    def test_verification_and_admin_approval_are_separate_gates(self):
+        user = self.register()
+        address = EmailAddress.objects.get(user=user, email=self.email)
+        self.assertFalse(address.verified)
+        self.assertFalse(self.admin.notifications.exists())
+        self.assertNotContains(self.admin_client.get(self.review_url), self.email)
+        approval = {'action': 'approve', 'user_id': user.pk}
+        self.assertRedirects(self.admin_client.post(self.review_url, approval), self.review_url)
+        user.refresh_from_db()
+        self.assertTrue(user.is_pending())
+
+        credentials = {'email': self.email, 'password': self.password}
+        self.assertRedirects(self.client.post(self.login_url, credentials), self.verify_url)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, [self.email])
+        self.assertIn('CoralSense logo', message.alternatives[0].content)
+        link = self.confirmation_url()
+        self.assertContains(self.client.get(link), 'Verify your email')
+        address.refresh_from_db()
+        self.assertFalse(address.verified)
+        self.assertRedirects(self.client.post(link), self.login_url)
+        address.refresh_from_db()
+        self.assertTrue(address.verified)
+        self.assertContains(self.client.post(link), 'Verification link unavailable')
+        self.assertEqual(self.admin.notifications.filter(verb='registration_pending').count(), 1)
+        self.assertContains(self.admin_client.get(self.review_url), self.email)
+
+        self.assertRedirects(self.client.post(self.login_url, credentials), reverse('pending_approval'))
+        dashboard = reverse('researcher_dashboard')
+        self.assertRedirects(self.client.get(dashboard), reverse('pending_approval'))
+        self.assertRedirects(self.admin_client.post(self.review_url, approval), self.review_url)
+        self.assertEqual(self.client.get(dashboard).status_code, 200)
+
+    def test_expired_or_tampered_links_are_rejected_and_resend_can_recover(self):
+        user = self.register()
+        link = self.confirmation_url()
+        tampered = link[:-1] + 'x/'
+        self.assertContains(self.client.get(tampered), 'Verification link unavailable')
+        with patch('django.core.signing.time.time', return_value=4_102_444_800):
+            self.assertContains(self.client.post(link), 'Verification link unavailable')
+        self.assertFalse(EmailAddress.objects.get(user=user).verified)
+        self.client.post(self.verify_url)
+        self.assertEqual(len(mail.outbox), 1)
+        cache.clear()
+        self.client.post(self.verify_url)
+        self.assertEqual(len(mail.outbox), 2)
+
+    @override_settings(EMAIL_VERIFICATION_ORIGIN='https://coralsense.example', RESEND_API_KEY='test-key')
+    @patch('accounts.email_verification.urlopen')
+    def test_hosted_delivery_sends_html_and_plain_text_with_public_urls(self, send):
+        self.register()
+        request = send.call_args.args[0]
+        payload = json.loads(request.data)
+        self.assertEqual(request.full_url, 'https://api.resend.com/emails')
+        self.assertEqual(payload['to'], [self.email])
+        self.assertIn('https://coralsense.example/oauth/confirm-email/', payload['text'])
+        self.assertIn('https://coralsense.example/static/images/logo.png', payload['html'])
+
+    def test_delivery_error_preserves_registration_for_resend(self):
+        with patch('accounts.adapters.send_verification_message', side_effect=OSError):
+            user = self.register()
+        self.assertFalse(EmailAddress.objects.get(user=user).verified)
+        self.assertFalse(self.admin.notifications.exists())
+        cache.clear()
+        self.client.post(self.verify_url)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_google_requires_a_verified_provider_email_for_matching_pending_account(self):
+        user = self.register()
+        sociallogin = SocialLogin(email_addresses=[EmailAddress(email=user.email, verified=False)])
+        request = self.client.get(self.verify_url).wsgi_request
+        with request_context(request):
+            kwargs = {
+                'email_verification': 'optional', 'redirect_url': None,
+                'signal_kwargs': {'sociallogin': sociallogin}, 'email': user.email, 'signup': False,
+            }
+            self.assertEqual(get_adapter().pre_login(request, user, **kwargs).url, self.verify_url)
+            sociallogin.email_addresses[0].verified = True
+            self.assertIsNone(get_adapter().pre_login(request, user, **kwargs))
+        self.assertTrue(EmailAddress.objects.get(user=user).verified)
+        user.refresh_from_db()
+        self.assertTrue(user.is_pending())

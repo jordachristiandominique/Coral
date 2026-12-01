@@ -1,5 +1,6 @@
 from datetime import date
 
+from allauth.account.models import EmailAddress
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -9,7 +10,10 @@ from .models import DataRepository, Notification, User
 class NotificationDeliveryTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(username='admin-notification', role='admin')
-        self.researcher = User.objects.create_user(username='new-researcher', role='pending')
+        self.researcher = User.objects.create_user(
+            username='new-researcher', email='researcher@example.com', role='pending',
+        )
+        EmailAddress.objects.create(user=self.researcher, email=self.researcher.email, verified=True, primary=True)
         self.other = User.objects.create_user(username='unrelated', role='researcher')
         self.admin_client = Client()
         self.admin_client.force_login(self.admin)

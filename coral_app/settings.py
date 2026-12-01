@@ -184,6 +184,13 @@ ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_ADAPTER = 'accounts.adapters.CoralSenseAccountAdapter'
+ACCOUNT_EMAIL_VERIFICATION = 'optional'  # The adapter requires verification for pending accounts.
+ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 1
+ACCOUNT_CONFIRM_EMAIL_ON_GET = False
+ACCOUNT_EMAIL_CONFIRMATION_ANONYMOUS_REDIRECT_URL = 'login'
+ACCOUNT_EMAIL_CONFIRMATION_AUTHENTICATED_REDIRECT_URL = 'pending_approval'
+EMAIL_VERIFICATION_ORIGIN = ''
+RESEND_API_KEY = ''
 
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
@@ -218,6 +225,7 @@ if RAILWAY_DEPLOYMENT:
 
     DEBUG = False
     public_domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '').strip()
+    EMAIL_VERIFICATION_ORIGIN = f'https://{public_domain}' if public_domain else ''
     ALLOWED_HOSTS = [host.strip() for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if host.strip()]
     ALLOWED_HOSTS.append('healthcheck.railway.app')
     if public_domain:
@@ -247,6 +255,7 @@ if RAILWAY_DEPLOYMENT:
     YOLO_ARTIFACT_DIR = Path(os.environ.get('YOLO_ARTIFACT_DIR', '/data/model_artifacts/yolov8s-validator-v3'))
 
     EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', EMAIL_BACKEND)
+    RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
     EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
     EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
     EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')

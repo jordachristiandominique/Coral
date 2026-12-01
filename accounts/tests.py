@@ -7,6 +7,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
+from allauth.account.models import EmailAddress
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.core.exceptions import ImproperlyConfigured
@@ -14,21 +15,23 @@ from django.test import SimpleTestCase, TestCase
 
 from .management.commands.database_audit import FullPrecisionJSONEncoder
 from .models import Notification, User
-from .signals import notify_admins_of_new_registration
+from .signals import notify_admins_of_verified_signup
 
 
 class RegistrationFixtureSignalTests(SimpleTestCase):
     def test_raw_fixture_load_does_not_query_or_create_notifications(self):
-        user = User(username='pending-fixture', role='pending')
+        address = EmailAddress(verified=True)
         with patch('accounts.signals.Notification.objects.bulk_create') as create:
-            notify_admins_of_new_registration(User, user, created=True, raw=True)
+            notify_admins_of_verified_signup(EmailAddress, address, created=True, raw=True)
         create.assert_not_called()
 
 
 class RegistrationNotificationTests(TestCase):
-    def test_regular_registration_still_notifies_administrator(self):
+    def test_provider_verified_registration_notifies_administrator(self):
         admin = User.objects.create_user(username='administrator', role='admin')
-        User.objects.create_user(username='new-researcher', role='pending')
+        user = User.objects.create_user(username='new-researcher', email='reef@example.com', role='pending')
+        self.assertFalse(admin.notifications.exists())
+        EmailAddress.objects.create(user=user, email=user.email, verified=True, primary=True)
         self.assertEqual(Notification.objects.filter(recipient=admin, verb='registration_pending').count(), 1)
 
 

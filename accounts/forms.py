@@ -87,8 +87,8 @@ class CustomUserCreationForm(UserCreationForm):
         self.fields['first_name'].widget.attrs.update({'autofocus': True})
 
     def clean_email(self):
-        email = self.cleaned_data.get('email')
-        if User.objects.filter(email=email).exists():
+        email = self.cleaned_data['email'].lower()
+        if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError('This email is already registered.')
         return email
 
