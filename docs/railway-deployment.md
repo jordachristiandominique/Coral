@@ -43,14 +43,15 @@ editor. Keep it out of Git and screenshots.
 the hosted settings in the existing settings module. The default local setup
 continues to use its development configuration. Railway supplies `PORT`.
 
-### Registration verification email
+### Registration verification and password reset email
 
 To send verification emails through Resend, verify a sending domain in Resend and
 add `RESEND_API_KEY` and `DEFAULT_FROM_EMAIL` to the application service.
 Set `DEFAULT_FROM_EMAIL` to a sender on the verified domain, for example
 `CoralSense <verify@example.com>`. Keep the API key in Railway's private variables.
-The app uses `RAILWAY_PUBLIC_DOMAIN` for the HTTPS verification link and logo.
-Locally, the development server prints the verification email in the terminal.
+The app uses `RAILWAY_PUBLIC_DOMAIN` for HTTPS links and includes the CoralSense
+logo directly in messages sent through Resend. Locally, the development server
+prints account emails in the terminal when Resend is unconfigured.
 
 ## 3. Attach persistent storage
 
@@ -145,12 +146,11 @@ Set a budget limit and inspect memory usage during inference. This initial
 configuration uses CPU inference and one model cache. Host performance must be
 measured on the selected resources.
 
-Password-reset email needs an SMTP provider. Configure `EMAIL_BACKEND` as
-`django.core.mail.backends.smtp.EmailBackend`, along with `EMAIL_HOST`,
-`EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` and
-`DEFAULT_FROM_EMAIL`. Until SMTP is configured, email is written to application
-logs by the console backend. Google sign-in needs its OAuth credentials and the
-hosted callback URL registered with Google.
+For a password reset smoke test, open **Forgot Password?** from the hosted
+sign-in page. Use an active test account that has a CoralSense password. Open
+the email, set a new password, verify the original link can no longer be used,
+and sign in with the new password. Google sign-in needs its OAuth credentials
+and the hosted callback URL registered with Google.
 
 Submit the working HTTPS domain as the Live Hosted Application URL.
 

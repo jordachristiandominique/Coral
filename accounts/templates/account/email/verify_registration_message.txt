@@ -2,7 +2,7 @@ Welcome to CoralSense.
 
 Open the link below and choose Verify email to confirm the address you used to register.
 
-{{ activate_url }}
+{{ action_url }}
 
 This link expires in {{ expiry_days }} day{{ expiry_days|pluralize }}. After you verify your email, a CoralSense administrator will review your registration.
 

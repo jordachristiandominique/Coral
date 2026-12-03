@@ -19,7 +19,7 @@ from django.contrib import messages
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.cache import never_cache
-from django.contrib.auth.views import PasswordResetView, PasswordResetConfirmView
+from django.contrib.auth.views import INTERNAL_RESET_SESSION_TOKEN, PasswordResetView, PasswordResetConfirmView
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.conf import settings
@@ -200,7 +200,8 @@ class CustomPasswordResetView(PasswordResetView):
     """Handle password reset request"""
     form_class = CustomPasswordResetForm
     template_name = 'accounts/password_reset.html'
-    email_template_name = 'accounts/password_reset_email.html'
+    email_template_name = 'accounts/password_reset_email.txt'
+    html_email_template_name = 'accounts/password_reset_email.html'
     subject_template_name = 'accounts/password_reset_subject.txt'
     success_url = reverse_lazy('password_reset_done')
 
@@ -211,10 +212,33 @@ class CustomPasswordResetConfirmView(PasswordResetConfirmView):
     template_name = 'accounts/password_reset_confirm.html'
     success_url = reverse_lazy('login')
 
+    def get_user(self, uidb64):
+        user = super().get_user(uidb64)
+        if user and user.is_active and user.has_usable_password():
+            return user
+        return None
+
+    @transaction.atomic
+    def form_valid(self, form):
+        # Recheck the token under the row lock so simultaneous submissions
+        # cannot both use the same password reset link.
+        user = User.objects.select_for_update().filter(pk=self.user.pk, is_active=True).first()
+        token = self.request.session.get(INTERNAL_RESET_SESSION_TOKEN)
+        if not user or not user.has_usable_password() or not self.token_generator.check_token(user, token):
+            self.request.session.pop(INTERNAL_RESET_SESSION_TOKEN, None)
+            self.validlink = False
+            return self.render_to_response(self.get_context_data())
+        form.user = user
+        response = super().form_valid(form)
+        messages.success(self.request, 'Your password has been reset. Sign in with your new password.')
+        return response
+
 
 def password_reset_done(request):
     """Show password reset done page"""
-    return render(request, 'accounts/password_reset_done.html')
+    return render(request, 'accounts/password_reset_done.html', {
+        'reset_expiry_hours': settings.PASSWORD_RESET_TIMEOUT // 3600,
+    })
 
 
 def _filter_survey_scope(request, queryset):

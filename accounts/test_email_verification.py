@@ -91,8 +91,27 @@ class RegistrationEmailVerificationTests(TestCase):
         self.client.post(self.verify_url)
         self.assertEqual(len(mail.outbox), 2)
 
+    def test_registering_again_after_deletion_sends_a_new_verification_link(self):
+        original = self.register()
+        original_id = original.pk
+        original_link = self.confirmation_url()
+        self.assertRedirects(self.admin_client.post(self.review_url, {
+            'action': 'delete', 'user_id': original_id,
+        }), self.review_url)
+        self.assertFalse(User.objects.filter(pk=original_id).exists())
+
+        replacement = self.register()
+        self.assertNotEqual(replacement.pk, original_id)
+        self.assertEqual([message.to for message in mail.outbox], [[self.email], [self.email]])
+        replacement_link = self.confirmation_url()
+        self.assertNotEqual(original_link, replacement_link)
+
+        self.assertContains(self.client.get(original_link), 'Verification link unavailable')
+        self.assertRedirects(self.client.post(replacement_link), self.login_url)
+        self.assertTrue(EmailAddress.objects.get(user=replacement).verified)
+
     @override_settings(EMAIL_VERIFICATION_ORIGIN='https://coralsense.example', RESEND_API_KEY='test-key')
-    @patch('accounts.email_verification.urlopen')
+    @patch('accounts.account_email.urlopen')
     def test_hosted_delivery_embeds_the_logo_and_keeps_the_public_verification_link(self, send):
         self.register()
         request = send.call_args.args[0]
@@ -112,7 +131,7 @@ class RegistrationEmailVerificationTests(TestCase):
             logo.verify()
 
     def test_delivery_error_preserves_registration_for_resend(self):
-        with patch('accounts.adapters.send_verification_message', side_effect=OSError):
+        with patch('accounts.adapters.send_account_message', side_effect=OSError):
             user = self.register()
         self.assertFalse(EmailAddress.objects.get(user=user).verified)
         self.assertFalse(self.admin.notifications.exists())

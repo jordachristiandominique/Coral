@@ -6,14 +6,12 @@ from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
-from django.templatetags.static import static
 from django.urls import reverse
 
+from .account_email import account_email_logo_url, send_account_message
 from .email_verification import (
-    VERIFICATION_LOGO_CONTENT_ID,
     has_verified_registration_email,
     request_registration_verification,
-    send_verification_message,
 )
 
 
@@ -43,17 +41,12 @@ class CoralSenseAccountAdapter(DefaultAccountAdapter):
             return super().send_confirmation_mail(request, emailconfirmation, signup)
 
         origin = settings.EMAIL_VERIFICATION_ORIGIN or request.build_absolute_uri('/')
-        logo_url = (
-            f'cid:{VERIFICATION_LOGO_CONTENT_ID}'
-            if settings.RESEND_API_KEY
-            else urljoin(origin, static('images/logo.png'))
-        )
         message = self.render_mail('account/email/verify_registration', address.email, {
-            'activate_url': urljoin(origin, reverse('account_confirm_email', args=[emailconfirmation.key])),
-            'logo_url': logo_url,
+            'action_url': urljoin(origin, reverse('account_confirm_email', args=[emailconfirmation.key])),
+            'logo_url': account_email_logo_url(origin),
             'expiry_days': settings.ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS,
         })
-        send_verification_message(message)
+        send_account_message(message)
 
     def add_message(
         self, request, level, message_template=None, message_context=None,

@@ -1,33 +1,8 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Verify your CoralSense email</title>
-</head>
-<body style="margin:0;background:#eef6f6;color:#183d47;font:16px/1.6 Arial,sans-serif">
-    <table role="presentation" width="100%" style="background:#eef6f6">
-        <tr><td align="center" style="padding:24px 12px">
-            <table role="presentation" width="100%" style="max-width:560px;background:#ffffff;border:1px solid #d7e3e9;border-radius:12px">
-                <tr><td style="padding:24px 24px 12px;color:#1c5f6d">
-                    <img src="{{ logo_url }}" width="40" height="40" alt="CoralSense logo" style="vertical-align:middle;margin-right:8px">
-                    <strong style="font-size:20px;vertical-align:middle">CoralSense</strong>
-                </td></tr>
-                <tr><td style="padding:0 24px 24px">
-                    <h1 style="margin:8px 0 12px;color:#1c5f6d;font-size:26px;line-height:1.25">Verify your email address</h1>
-                    <p>Open the link and choose <strong>Verify email</strong> to confirm the address you used to register.</p>
-                    <p style="margin:24px 0">
-                        <a href="{{ activate_url }}" style="display:inline-block;padding:10px 20px;border-radius:6px;background:#1c5f6d;color:#ffffff;font-weight:bold;text-decoration:none">Verify email</a>
-                    </p>
-                    <p>This link expires in {{ expiry_days }} day{{ expiry_days|pluralize }}. After verification, a CoralSense administrator will review your registration.</p>
-                    <p style="font-size:14px;overflow-wrap:anywhere;word-break:break-word">
-                        If the button does not open, copy this link into your browser.<br>
-                        <a href="{{ activate_url }}" style="color:#1c5f6d">{{ activate_url }}</a>
-                    </p>
-                    <p style="margin-bottom:0;font-size:14px;color:#526d77">If you did not register for CoralSense, you can ignore this email.</p>
-                </td></tr>
-            </table>
-        </td></tr>
-    </table>
-</body>
-</html>
+{% extends 'account/email/branded_action.html' %}
+
+{% block email_title %}Verify your CoralSense email{% endblock %}
+{% block email_heading %}Verify your email address{% endblock %}
+{% block email_intro %}Open the link and choose <strong>Verify email</strong> to confirm the address you used to register.{% endblock %}
+{% block email_action %}Verify email{% endblock %}
+{% block email_details %}This link expires in {{ expiry_days }} day{{ expiry_days|pluralize }}. After verification, a CoralSense administrator will review your registration.{% endblock %}
+{% block email_unrequested %}If you did not register for CoralSense, you can ignore this email.{% endblock %}

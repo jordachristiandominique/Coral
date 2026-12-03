@@ -1,6 +1,21 @@
+import logging
+from urllib.parse import urljoin, urlsplit
+
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm, PasswordResetForm, SetPasswordForm
+from django.core.cache import cache
+from django.core.mail import EmailMultiAlternatives
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils.crypto import salted_hmac
+
+from .account_email import account_email_logo_url, send_account_message
 from .models import User
+
+
+logger = logging.getLogger(__name__)
+PASSWORD_RESET_REQUEST_COOLDOWN_SECONDS = 180
 
 
 class SurveyorSelectMultiple(forms.SelectMultiple):
@@ -130,9 +145,40 @@ class CustomPasswordResetForm(PasswordResetForm):
     email = forms.EmailField(
         widget=forms.EmailInput(attrs={
             'class': 'form-control',
-            'placeholder': 'Email Address'
+            'autocomplete': 'email',
         })
     )
+
+    def save(self, *, request, **kwargs):
+        address_hash = salted_hmac('coralsense.password-reset', self.cleaned_data['email'].casefold()).hexdigest()
+        if not cache.add(f'password-reset:{address_hash}', True, PASSWORD_RESET_REQUEST_COOLDOWN_SECONDS):
+            return
+
+        origin = urlsplit(settings.EMAIL_VERIFICATION_ORIGIN or request.build_absolute_uri('/'))
+        kwargs.update(domain_override=origin.netloc, use_https=origin.scheme == 'https')
+        return super().save(request=request, **kwargs)
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
+                  html_email_template_name=None):
+        origin = f"{context['protocol']}://{context['domain']}/"
+        action_path = reverse('password_reset_confirm', kwargs={
+            'uidb64': context['uid'], 'token': context['token'],
+        })
+        context = {
+            **context,
+            'action_url': urljoin(origin, action_path),
+            'logo_url': account_email_logo_url(origin),
+            'expiry_hours': settings.PASSWORD_RESET_TIMEOUT // 3600,
+        }
+        subject = ''.join(render_to_string(subject_template_name, context).splitlines())
+        message = EmailMultiAlternatives(subject, render_to_string(email_template_name, context), from_email, [to_email])
+        if html_email_template_name:
+            message.attach_alternative(render_to_string(html_email_template_name, context), 'text/html')
+        try:
+            send_account_message(message)
+        except OSError:
+            # Keep the public response identical regardless of account or provider status.
+            logger.warning('Password reset email delivery failed.')
 
 
 class CustomSetPasswordForm(SetPasswordForm):
@@ -141,6 +187,7 @@ class CustomSetPasswordForm(SetPasswordForm):
         label='New Password',
         widget=forms.PasswordInput(attrs={
             'class': 'form-control',
+            'autocomplete': 'new-password',
             'placeholder': 'New Password'
         })
     )
@@ -148,6 +195,7 @@ class CustomSetPasswordForm(SetPasswordForm):
         label='Confirm New Password',
         widget=forms.PasswordInput(attrs={
             'class': 'form-control',
+            'autocomplete': 'new-password',
             'placeholder': 'Confirm New Password'
         })
     )
