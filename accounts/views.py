@@ -8,6 +8,9 @@ from datetime import date
 from io import BytesIO
 
 from allauth.account.models import EmailAddress
+from allauth.socialaccount.adapter import get_adapter as get_social_adapter
+from allauth.socialaccount.models import SocialApp
+from django.core.exceptions import MultipleObjectsReturned
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
@@ -51,18 +54,13 @@ except Exception:
     letter = None
 
 
-def is_google_oauth_enabled():
-    """Return True when Google OAuth is configured via settings env vars or SocialApp."""
-    google_app_settings = settings.SOCIALACCOUNT_PROVIDERS.get('google', {}).get('APP', {})
-    has_env_config = bool(google_app_settings.get('client_id') and google_app_settings.get('secret'))
-    if has_env_config:
-        return True
-
+def is_google_oauth_enabled(request):
+    """Use the same provider configuration lookup as the OAuth login route."""
     try:
-        from allauth.socialaccount.models import SocialApp
-        return SocialApp.objects.filter(provider='google').exists()
-    except Exception:
+        app = get_social_adapter(request).get_app(request, 'google')
+    except (SocialApp.DoesNotExist, MultipleObjectsReturned):
         return False
+    return bool(app.client_id and app.secret)
 
 
 @require_http_methods(["GET", "POST"])
@@ -73,7 +71,7 @@ def register(request):
     if request.user.is_authenticated:
         return redirect('pending_approval')
 
-    google_oauth_enabled = is_google_oauth_enabled()
+    google_oauth_enabled = is_google_oauth_enabled(request)
     
     if request.method == 'POST':
         form = CustomUserCreationForm(request.POST)
@@ -124,7 +122,7 @@ def login_view(request):
         else:
             return redirect('researcher_dashboard')
     
-    google_oauth_enabled = is_google_oauth_enabled()
+    google_oauth_enabled = is_google_oauth_enabled(request)
 
     if request.method == 'POST':
         form = LoginForm(request.POST)

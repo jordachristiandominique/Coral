@@ -37,6 +37,27 @@
    python manage.py createsuperuser
    ```
 
+### Local email verification and Google sign-in
+
+- For the default email verification test, register with the email-and-password
+  form and open the verification URL printed in the Django server terminal.
+  Click **Verify email**, then sign in to reach **Pending Approval**.
+- To receive that email in a test inbox, set `RESEND_API_KEY` and
+  `DEFAULT_FROM_EMAIL` in the ignored project `.env`. Use a key with sending
+  access and a sender on its verified domain, such as
+  `CoralSense <verify@mail.coralsense.com.de>`. Open the link on the machine
+  running Django because the link uses the local address.
+- To enable Google sign-in, set `GOOGLE_OAUTH_CLIENT_ID` and
+  `GOOGLE_OAUTH_CLIENT_SECRET` in `.env`. In Google Auth Platform, open the Web
+  application client and add
+  `http://127.0.0.1:8000/oauth/google/login/callback/` under **Authorized
+  redirect URIs**. If you use `localhost` in the browser, also add
+  `http://localhost:8000/oauth/google/login/callback/`. Use either `.env`
+  credentials or a Google Social Application assigned to the Django site.
+  New Google users still need administrator approval.
+
+Restart the development server after editing `.env`.
+
 ### Running the Development Server
 
 ```bash

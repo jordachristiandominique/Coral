@@ -25,8 +25,11 @@ YOLO_ARTIFACT_DIR = BASE_DIR / 'model_artifacts' / 'faster-rcnn-validator-v3'
 YOLO_MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 YOLO_MAX_IMAGE_PIXELS = 25_000_000
 
-# Database settings support local .env files. Railway configuration is opt-in.
-database_env = Config(RepositoryEnv(str(BASE_DIR / '.env'))) if (BASE_DIR / '.env').is_file() else Config({})
+# Railway receives authentication secrets from service variables.
+RAILWAY_DEPLOYMENT = os.environ.get('DJANGO_DEPLOYMENT') == 'railway'
+env_file = BASE_DIR / '.env'
+project_env = Config(RepositoryEnv(str(env_file))) if env_file.is_file() else Config({})
+auth_env = Config({}) if RAILWAY_DEPLOYMENT else project_env
 
 
 # Quick-start development settings - unsuitable for production
@@ -95,19 +98,19 @@ WSGI_APPLICATION = 'coral_app.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DB_ENGINE = database_env('DB_ENGINE', default='sqlite').lower()
+DB_ENGINE = project_env('DB_ENGINE', default='sqlite').lower()
 if DB_ENGINE == 'postgresql':
     DATABASES = {'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': database_env('DB_NAME'),
-        'USER': database_env('DB_USER'),
-        'PASSWORD': database_env('DB_PASSWORD'),
-        'HOST': database_env('DB_HOST', default='127.0.0.1'),
-        'PORT': database_env('DB_PORT', default='5432'),
+        'NAME': project_env('DB_NAME'),
+        'USER': project_env('DB_USER'),
+        'PASSWORD': project_env('DB_PASSWORD'),
+        'HOST': project_env('DB_HOST', default='127.0.0.1'),
+        'PORT': project_env('DB_PORT', default='5432'),
         'CONN_MAX_AGE': 0,
         'OPTIONS': {
             'connect_timeout': 5,
-            'sslmode': database_env('DB_SSLMODE', default='prefer'),
+            'sslmode': project_env('DB_SSLMODE', default='prefer'),
         },
     }}
 elif DB_ENGINE == 'sqlite':
@@ -190,7 +193,8 @@ ACCOUNT_CONFIRM_EMAIL_ON_GET = False
 ACCOUNT_EMAIL_CONFIRMATION_ANONYMOUS_REDIRECT_URL = 'login'
 ACCOUNT_EMAIL_CONFIRMATION_AUTHENTICATED_REDIRECT_URL = 'pending_approval'
 EMAIL_VERIFICATION_ORIGIN = ''
-RESEND_API_KEY = ''
+RESEND_API_KEY = auth_env('RESEND_API_KEY', default='').strip()
+DEFAULT_FROM_EMAIL = auth_env('DEFAULT_FROM_EMAIL', default='webmaster@localhost').strip()
 
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
@@ -200,13 +204,15 @@ SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'SCOPE': ['profile', 'email'],
         'AUTH_PARAMS': {'access_type': 'online'},
-        'APP': {
-            'client_id': os.environ.get('GOOGLE_OAUTH_CLIENT_ID', ''),
-            'secret': os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET', ''),
-            'key': ''
-        }
     }
 }
+google_client_id = auth_env('GOOGLE_OAUTH_CLIENT_ID', default='').strip()
+google_client_secret = auth_env('GOOGLE_OAUTH_CLIENT_SECRET', default='').strip()
+if google_client_id and google_client_secret:
+    SOCIALACCOUNT_PROVIDERS['google']['APP'] = {
+        'client_id': google_client_id,
+        'secret': google_client_secret,
+    }
 
 # Media files
 MEDIA_URL = '/media/'
@@ -215,7 +221,6 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 # The container enables hosted settings explicitly. Local defaults above remain
 # available when DJANGO_DEPLOYMENT is unset.
-RAILWAY_DEPLOYMENT = os.environ.get('DJANGO_DEPLOYMENT') == 'railway'
 if RAILWAY_DEPLOYMENT:
     SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
     if len(SECRET_KEY) < 50 or SECRET_KEY.startswith('django-insecure-'):
@@ -255,10 +260,8 @@ if RAILWAY_DEPLOYMENT:
     YOLO_ARTIFACT_DIR = Path(os.environ.get('YOLO_ARTIFACT_DIR', '/data/model_artifacts/yolov8s-validator-v3'))
 
     EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', EMAIL_BACKEND)
-    RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '').strip()
     EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
     EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
     EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
     EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
     EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'true').lower() == 'true'
-    DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'webmaster@localhost')

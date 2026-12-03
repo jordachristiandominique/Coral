@@ -65,7 +65,7 @@ detection review data require reanalysis before box editing.
 
 | Area | Location | Notes | Source |
 |---|---|---|---|
-| Settings | `coral_app/settings.py` | Plain settings; `SECRET_KEY` and `DEBUG=True` **hardcoded**; `os.environ.get` used only for Google OAuth client id/secret. Reads only database variables from project `.env` or process environment; retains hardcoded development DEBUG/SECRET_KEY. | `coral_app/settings.py`, `.env.example` |
+| Settings | `coral_app/settings.py` | Local `.env` supports database, Google OAuth, and Resend settings. Railway takes authentication settings from service variables. Development DEBUG/SECRET_KEY are defined in the settings module. | `coral_app/settings.py`, `.env.example` |
 | Root URLconf | `coral_app/urls.py` | `''` landing, `public-dashboard/`, `admin/`, `accounts/` include, `oauth/` (allauth); media served in DEBUG via `static()` | `coral_app/urls.py` |
 | Project views | `coral_app/views.py` | `landing_page`, `public_dashboard` (public HCC dashboard) | `coral_app/views.py` |
 | Single app | `accounts/` | models, views (1,803 lines), forms, signals, context processor, admin, plus helpers: `excel_export.py` (openpyxl), `image_annotator.py` (Pillow annotation rendering) | `accounts/` directory, `accounts/apps.py` (registers `signals` in `ready()`) |
@@ -251,7 +251,7 @@ Source findings checked on 2026-10-10; these do not imply runtime testing:
 - **Coordinates:** editing batch coordinates does not synchronize existing transect coordinates (`accounts/views.py::batch_detail`). Shared site coordinates remain the intended invariant in `AGENTS.md`.
 - **Dashboard years:** the researcher dashboard groups trends by month name/number without year, merging years (`accounts/views.py::researcher_dashboard`).
 - **Validation (updated 2026-11-03):** `accounts/survey_validation.py` now validates submitted rectangle/point bounds, finite coordinates, supported benthic names, and the versioned ten-point review acknowledgement. The inference endpoint validates actual image bytes and size. Final survey upload retains its existing file handling; geographic bounds and matching an analysis response to a submitted file are not newly verified here.
-- **Settings/env drift (updated October 24):** database variables now load from `.env`; other example variables do not automatically configure the application. Hardcoded development settings remain intentional; console email does not deliver password-reset mail externally (`coral_app/settings.py`).
+- **Local settings:** `.env` configures the database and can enable Google OAuth and Resend. The console backend prints local email by default. A Resend key enables delivery for registration verification only (`coral_app/settings.py`, `accounts/email_verification.py`).
 - **Django version metadata:** the initial migration header names Django 6.0.3 while requirements pin 5.2.6. A header alone does not establish an incompatibility.
 - **Environment unknowns:** installed versions, live OAuth configuration, applied database migrations, and notebook training results are not established by source inspection. No direct application imports of several pinned libraries were found in the initial audit; that does not prove they are unnecessary transitively.
 

@@ -14,6 +14,7 @@ from django.urls import reverse
 from .models import User
 
 
+@override_settings(RESEND_API_KEY='')
 class RegistrationEmailVerificationTests(TestCase):
     email = 'new-researcher@example.com'
     password = 'Wave-sandbar-2048!'
