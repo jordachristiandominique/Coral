@@ -187,6 +187,7 @@ ACCOUNT_LOGIN_METHODS = {'email'}
 ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']
 ACCOUNT_UNIQUE_EMAIL = True
 ACCOUNT_ADAPTER = 'accounts.adapters.CoralSenseAccountAdapter'
+ACCOUNT_EMAIL_SUBJECT_PREFIX = '[CoralSense] '
 ACCOUNT_EMAIL_VERIFICATION = 'optional'  # The adapter requires verification for pending accounts.
 ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 1
 ACCOUNT_CONFIRM_EMAIL_ON_GET = False
@@ -196,6 +197,7 @@ EMAIL_VERIFICATION_ORIGIN = ''
 RESEND_API_KEY = auth_env('RESEND_API_KEY', default='').strip()
 DEFAULT_FROM_EMAIL = auth_env('DEFAULT_FROM_EMAIL', default='webmaster@localhost').strip()
 
+SOCIALACCOUNT_ADAPTER = 'accounts.adapters.CoralSenseSocialAccountAdapter'
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
 SOCIALACCOUNT_EMAIL_AUTHENTICATION = True

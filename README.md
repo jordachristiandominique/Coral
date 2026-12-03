@@ -54,7 +54,8 @@
   redirect URIs**. If you use `localhost` in the browser, also add
   `http://localhost:8000/oauth/google/login/callback/`. Use either `.env`
   credentials or a Google Social Application assigned to the Django site.
-  New Google users still need administrator approval.
+  New Google users receive a CoralSense verification email and then wait for
+  administrator approval.
 
 Restart the development server after editing `.env`.
 

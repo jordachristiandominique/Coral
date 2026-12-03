@@ -2,12 +2,10 @@ from base64 import b64decode
 from io import BytesIO
 import json
 from unittest.mock import patch
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
-from allauth.account.adapter import get_adapter
 from allauth.account.models import EmailAddress
-from allauth.core.context import request_context
-from allauth.socialaccount.models import SocialLogin
+from allauth.socialaccount.models import SocialAccount
 from django.core import mail
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
@@ -101,6 +99,7 @@ class RegistrationEmailVerificationTests(TestCase):
         payload = json.loads(request.data)
         self.assertEqual(request.full_url, 'https://api.resend.com/emails')
         self.assertEqual(payload['to'], [self.email])
+        self.assertEqual(payload['subject'], '[CoralSense] Verify your email address')
         self.assertIn('https://coralsense.example/oauth/confirm-email/', payload['text'])
         self.assertIn('https://coralsense.example/oauth/confirm-email/', payload['html'])
         attachment, = payload['attachments']
@@ -121,18 +120,52 @@ class RegistrationEmailVerificationTests(TestCase):
         self.client.post(self.verify_url)
         self.assertEqual(len(mail.outbox), 1)
 
-    def test_google_requires_a_verified_provider_email_for_matching_pending_account(self):
-        user = self.register()
-        sociallogin = SocialLogin(email_addresses=[EmailAddress(email=user.email, verified=False)])
-        request = self.client.get(self.verify_url).wsgi_request
-        with request_context(request):
-            kwargs = {
-                'email_verification': 'optional', 'redirect_url': None,
-                'signal_kwargs': {'sociallogin': sociallogin}, 'email': user.email, 'signup': False,
-            }
-            self.assertEqual(get_adapter().pre_login(request, user, **kwargs).url, self.verify_url)
-            sociallogin.email_addresses[0].verified = True
-            self.assertIsNone(get_adapter().pre_login(request, user, **kwargs))
-        self.assertTrue(EmailAddress.objects.get(user=user).verified)
-        user.refresh_from_db()
-        self.assertTrue(user.is_pending())
+    @override_settings(SOCIALACCOUNT_PROVIDERS={'google': {
+        'APP': {'client_id': 'test.apps.googleusercontent.com', 'secret': 'test-only'},
+    }})
+    def test_google_registration_requires_the_coralsense_verification_link(self):
+        def continue_with_google():
+            start = self.client.get(reverse('google_login'))
+            self.assertEqual(start.status_code, 302)
+            state = parse_qs(urlsplit(start['Location']).query)['state'][0]
+            with (
+                patch(
+                    'allauth.socialaccount.providers.google.views.GoogleOAuth2Adapter.get_access_token_data',
+                    return_value={'access_token': 'test-token', 'id_token': 'test-id-token'},
+                ),
+                patch(
+                    'allauth.socialaccount.providers.google.views.GoogleOAuth2Adapter._decode_id_token',
+                    return_value={
+                        'sub': 'google-test-user', 'email': self.email, 'email_verified': True,
+                        'given_name': 'Reef', 'family_name': 'Researcher',
+                    },
+                ),
+            ):
+                return self.client.get(reverse('google_callback'), {'state': state, 'code': 'test-code'})
+
+        self.assertRedirects(continue_with_google(), self.verify_url)
+        user = SocialAccount.objects.get(provider='google', uid='google-test-user').user
+        address = EmailAddress.objects.get(user=user, email=self.email)
+        self.assertFalse(address.verified)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertFalse(self.admin.notifications.exists())
+        self.assertNotContains(self.admin_client.get(self.review_url), self.email)
+        self.assertContains(self.client.get(self.verify_url), 'the same Google account')
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.email])
+
+        self.assertRedirects(continue_with_google(), self.verify_url)
+        self.assertEqual(len(mail.outbox), 1)
+        address.refresh_from_db()
+        self.assertFalse(address.verified)
+
+        self.assertRedirects(self.client.post(self.confirmation_url()), self.login_url)
+        address.refresh_from_db()
+        self.assertTrue(address.verified)
+        self.assertEqual(self.admin.notifications.filter(verb='registration_pending').count(), 1)
+        self.assertRedirects(continue_with_google(), reverse('pending_approval'))
+        dashboard = reverse('researcher_dashboard')
+        self.assertRedirects(self.client.get(dashboard), reverse('pending_approval'))
+        self.admin_client.post(self.review_url, {'action': 'approve', 'user_id': user.pk})
+        self.assertEqual(self.client.get(dashboard).status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)

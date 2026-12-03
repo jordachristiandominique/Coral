@@ -2,6 +2,7 @@ from urllib.parse import urljoin
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.account.models import EmailAddress
+from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.conf import settings
 from django.contrib import messages
 from django.db import transaction
@@ -23,17 +24,6 @@ class CoralSenseAccountAdapter(DefaultAccountAdapter):
         response = super().pre_login(request, user, **kwargs)
         if response is not None or not user.is_pending() or has_verified_registration_email(user):
             return response
-
-        sociallogin = (kwargs.get('signal_kwargs') or {}).get('sociallogin')
-        if sociallogin and any(
-            address.verified and address.email.casefold() == user.email.casefold()
-            for address in sociallogin.email_addresses
-        ):
-            address, _ = EmailAddress.objects.get_or_create(
-                user=user, email=user.email.lower(), defaults={'primary': True},
-            )
-            if self.confirm_email(request, address):
-                return None
         return request_registration_verification(request, user, signup=kwargs.get('signup', False))
 
     @transaction.atomic
@@ -79,3 +69,16 @@ class CoralSenseAccountAdapter(DefaultAccountAdapter):
             request, level, message_template=message_template,
             message_context=message_context, extra_tags=extra_tags, message=message,
         )
+
+
+class CoralSenseSocialAccountAdapter(DefaultSocialAccountAdapter):
+    """Require the CoralSense confirmation link for new Google registrations."""
+
+    @transaction.atomic
+    def save_user(self, request, sociallogin, form=None):
+        if sociallogin.account.provider == 'google':
+            for address in sociallogin.email_addresses:
+                # Google verifies identity for OAuth. Record email confirmation
+                # separately through the CoralSense verification flow.
+                address.verified = False
+        return super().save_user(request, sociallogin, form=form)

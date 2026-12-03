@@ -75,7 +75,7 @@ detection review data require reanalysis before box editing.
 | Media | `media/` | Uploads to `batch_images/`, `profile_photos/`, `reports/` via `upload_to` on model FileFields | `accounts/models.py`, `coral_app/settings.py` (`MEDIA_ROOT`) |
 | Entrypoints | `coral_app/wsgi.py`, `coral_app/asgi.py` | Stock, unmodified | both files |
 
-**Registration verification:** Pending accounts verify their registered email through Django Allauth before an administrator can approve them. `accounts/signals.py` notifies admins after the email is confirmed or when a provider supplies an already verified address. Registered via `AccountsConfig.ready()` (`accounts/apps.py`).
+**Registration verification:** New password and Google registrations receive a CoralSense verification link through Django Allauth before an administrator can approve them. `accounts/signals.py` notifies admins after the email is confirmed. Registered via `AccountsConfig.ready()` (`accounts/apps.py`).
 
 **Context processor:** `accounts.context_processors.notifications` — injects `nav_notifications` (latest 10) + `nav_unread_count` for the navbar bell; wired in `coral_app/settings.py` `TEMPLATES['OPTIONS']['context_processors']`.
 

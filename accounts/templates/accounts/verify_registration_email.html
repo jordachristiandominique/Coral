@@ -6,6 +6,9 @@
 <h1 id="verification-title">Check your email</h1>
 {% if verification_email %}
 <p>Look for the verification email at <strong>{{ verification_email }}</strong> and open its link. Once you verify your email, a CoralSense administrator can review your registration.</p>
+{% if uses_google_sign_in %}
+<p>After verifying, choose <strong>Continue with Google</strong> again using the same Google account.</p>
+{% endif %}
 <p>Check your spam folder if you cannot find the message.</p>
 <form method="post">
     {% csrf_token %}

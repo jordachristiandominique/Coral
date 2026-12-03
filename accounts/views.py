@@ -105,7 +105,12 @@ def verify_registration_email(request):
         if user.email:
             return request_registration_verification(request, user)
         return redirect('login')
-    return render(request, 'accounts/verify_registration_email.html', {'verification_email': user.email})
+    return render(request, 'accounts/verify_registration_email.html', {
+        'verification_email': user.email,
+        'uses_google_sign_in': (
+            not user.has_usable_password() and user.socialaccount_set.filter(provider='google').exists()
+        ),
+    })
 
 
 @require_http_methods(["GET", "POST"])
