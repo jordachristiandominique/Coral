@@ -1,3 +1,5 @@
+from base64 import b64decode
+from io import BytesIO
 import json
 from unittest.mock import patch
 from urllib.parse import urlsplit
@@ -10,6 +12,7 @@ from django.core import mail
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from .models import User
 
@@ -92,14 +95,22 @@ class RegistrationEmailVerificationTests(TestCase):
 
     @override_settings(EMAIL_VERIFICATION_ORIGIN='https://coralsense.example', RESEND_API_KEY='test-key')
     @patch('accounts.email_verification.urlopen')
-    def test_hosted_delivery_sends_html_and_plain_text_with_public_urls(self, send):
+    def test_hosted_delivery_embeds_the_logo_and_keeps_the_public_verification_link(self, send):
         self.register()
         request = send.call_args.args[0]
         payload = json.loads(request.data)
         self.assertEqual(request.full_url, 'https://api.resend.com/emails')
         self.assertEqual(payload['to'], [self.email])
         self.assertIn('https://coralsense.example/oauth/confirm-email/', payload['text'])
-        self.assertIn('https://coralsense.example/static/images/logo.png', payload['html'])
+        self.assertIn('https://coralsense.example/oauth/confirm-email/', payload['html'])
+        attachment, = payload['attachments']
+        self.assertEqual(attachment['content_type'], 'image/png')
+        self.assertIn(f'src="cid:{attachment["content_id"]}"', payload['html'])
+        self.assertNotIn('/static/images/logo.png', payload['html'])
+        with Image.open(BytesIO(b64decode(attachment['content'], validate=True))) as logo:
+            self.assertEqual(logo.format, 'PNG')
+            self.assertEqual(max(logo.size), 96)
+            logo.verify()
 
     def test_delivery_error_preserves_registration_for_resend(self):
         with patch('accounts.adapters.send_verification_message', side_effect=OSError):

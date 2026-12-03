@@ -1,3 +1,5 @@
+from base64 import b64encode
+from io import BytesIO
 import json
 import logging
 from smtplib import SMTPException
@@ -13,10 +15,12 @@ from django.http import Http404
 from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
+from PIL import Image
 
 
 logger = logging.getLogger(__name__)
 VERIFICATION_USER_SESSION_KEY = 'verification_user_id'
+VERIFICATION_LOGO_CONTENT_ID = 'coralsense-verification-logo'
 
 
 @method_decorator(never_cache, name='dispatch')
@@ -61,12 +65,25 @@ def send_verification_message(message):
         message.send()
         return
 
+    # Use the bundled logo so recipients do not need to fetch it from Railway.
+    with Image.open(settings.BASE_DIR / 'static' / 'images' / 'logo.png') as source:
+        logo = source.convert('RGBA')
+    logo.thumbnail((96, 96), Image.Resampling.LANCZOS)
+    logo_buffer = BytesIO()
+    logo.save(logo_buffer, format='PNG', optimize=True)
+
     payload = {
         'from': message.from_email,
         'to': message.to,
         'subject': message.subject,
         'text': message.body,
         'html': next(content for content, kind in message.alternatives if kind == 'text/html'),
+        'attachments': [{
+            'filename': 'coralsense-logo.png',
+            'content_type': 'image/png',
+            'content_id': VERIFICATION_LOGO_CONTENT_ID,
+            'content': b64encode(logo_buffer.getvalue()).decode('ascii'),
+        }],
     }
     request = Request(
         'https://api.resend.com/emails',

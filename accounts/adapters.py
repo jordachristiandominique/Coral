@@ -7,8 +7,12 @@ from django.contrib import messages
 from django.db import transaction
 from django.templatetags.static import static
 from django.urls import reverse
+
 from .email_verification import (
-    has_verified_registration_email, request_registration_verification, send_verification_message,
+    VERIFICATION_LOGO_CONTENT_ID,
+    has_verified_registration_email,
+    request_registration_verification,
+    send_verification_message,
 )
 
 
@@ -49,9 +53,14 @@ class CoralSenseAccountAdapter(DefaultAccountAdapter):
             return super().send_confirmation_mail(request, emailconfirmation, signup)
 
         origin = settings.EMAIL_VERIFICATION_ORIGIN or request.build_absolute_uri('/')
+        logo_url = (
+            f'cid:{VERIFICATION_LOGO_CONTENT_ID}'
+            if settings.RESEND_API_KEY
+            else urljoin(origin, static('images/logo.png'))
+        )
         message = self.render_mail('account/email/verify_registration', address.email, {
             'activate_url': urljoin(origin, reverse('account_confirm_email', args=[emailconfirmation.key])),
-            'logo_url': urljoin(origin, static('images/logo.png')),
+            'logo_url': logo_url,
             'expiry_days': settings.ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS,
         })
         send_verification_message(message)
