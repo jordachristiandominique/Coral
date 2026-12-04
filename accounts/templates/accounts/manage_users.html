@@ -66,21 +66,7 @@
             </a>
             <!-- User Management Dropdown (Admin only) -->
             {% if user.is_admin %}
-            <div class="sidebar-nav-dropdown is-open">
-                <button class="sidebar-nav-toggle" data-toggle="users-dropdown" aria-haspopup="true"
-                    aria-expanded="true">
-                    <img src="{% static 'icons/accept-researcher.png' %}" alt="" aria-hidden="true"
-                        class="sidebar-icon">
-                    <span>User Management</span>
-                    <img src="{% static 'images/down.png' %}" alt="" aria-hidden="true" class="sidebar-dropdown-arrow">
-                </button>
-                <div class="sidebar-nav-items" id="users-dropdown">
-                    <a href="{% url 'manage_users' %}" class="sidebar-nav-subitem is-active"><span>Manage
-                            Users</span></a>
-                    <a href="{% url 'accept_researcher' %}" class="sidebar-nav-subitem"><span>Accept
-                            Researcher</span></a>
-                </div>
-            </div>
+            {% include 'accounts/partials/_user_management_menu.html' %}
             {% endif %}
         </nav>
     </aside>

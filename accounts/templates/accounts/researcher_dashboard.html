@@ -24,68 +24,7 @@
 </header>
 
 <div class="container researcher-shell">
-    <aside class="researcher-sidebar" aria-label="Research sidebar">
-        <nav class="sidebar-nav">
-            <a href="{% url 'researcher_dashboard' %}" class="is-active">
-                <img src="{% static 'icons/dashboard.png' %}" alt="" aria-hidden="true" class="sidebar-icon">
-                <span>Overview</span>
-            </a>
-            <a href="{% url 'upload_batch' %}">
-                <img src="{% static 'icons/upload.png' %}" alt="" aria-hidden="true" class="sidebar-icon">
-                <span>Upload Repository</span>
-            </a>
-
-            <!-- Batches Dropdown (Admin only) or Simple Link (Researcher) -->
-            {% if user.is_admin %}
-            <div class="sidebar-nav-dropdown">
-                <button class="sidebar-nav-toggle" data-toggle="batches-dropdown" aria-haspopup="true"
-                    aria-expanded="false">
-                    <img src="{% static 'icons/batches.png' %}" alt="" aria-hidden="true" class="sidebar-icon">
-                    <span>Data Repositories</span>
-                    <img src="{% static 'images/down.png' %}" alt="" aria-hidden="true" class="sidebar-dropdown-arrow">
-                </button>
-                <div class="sidebar-nav-items" id="batches-dropdown" hidden>
-                    <a href="{% url 'batches' %}" class="sidebar-nav-subitem">
-                        <span>My Data Repositories</span>
-                    </a>
-                    <a href="{% url 'all_batches' %}" class="sidebar-nav-subitem">
-                        <span>All Data Repositories</span>
-                    </a>
-                </div>
-            </div>
-            {% else %}
-            <a href="{% url 'batches' %}">
-                <img src="{% static 'icons/batches.png' %}" alt="" aria-hidden="true" class="sidebar-icon">
-                <span>Data Repositories</span>
-            </a>
-            {% endif %}
-
-            <a href="{% url 'analysis_results' %}?scope={{ survey_scope.value }}">
-                <img src="{% static 'icons/analysis-result.png' %}" alt="" aria-hidden="true" class="sidebar-icon">
-                <span>Analysis Results</span>
-            </a>
-            <a href="{% url 'map_view' %}">
-                <img src="{% static 'icons/map-view.png' %}" alt="" aria-hidden="true" class="sidebar-icon">
-                <span>Surveyed Sites</span>
-            </a>
-            {% if user.is_admin %}
-            <div class="sidebar-nav-dropdown">
-                <button class="sidebar-nav-toggle" data-toggle="users-dropdown" aria-haspopup="true"
-                    aria-expanded="false">
-                    <img src="{% static 'icons/accept-researcher.png' %}" alt="" aria-hidden="true"
-                        class="sidebar-icon">
-                    <span>User Management</span>
-                    <img src="{% static 'images/down.png' %}" alt="" aria-hidden="true" class="sidebar-dropdown-arrow">
-                </button>
-                <div class="sidebar-nav-items" id="users-dropdown" hidden>
-                    <a href="{% url 'manage_users' %}" class="sidebar-nav-subitem"><span>Manage Users</span></a>
-                    <a href="{% url 'accept_researcher' %}" class="sidebar-nav-subitem"><span>Accept
-                            Researcher</span></a>
-                </div>
-            </div>
-            {% endif %}
-        </nav>
-    </aside>
+    {% include 'accounts/partials/_workspace_sidebar.html' with active_page='overview' %}
 
     <main class="researcher-main">
         <div class="page-head">

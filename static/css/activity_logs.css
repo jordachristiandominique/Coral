@@ -1,11 +1,10 @@
-.activity-page {
-    max-width: 1180px;
+.activity-shell {
     padding-top: 2rem;
-    padding-bottom: 2.5rem;
 }
 
-.activity-heading {
-    margin-bottom: 1.25rem;
+.activity-page {
+    container-type: inline-size;
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .activity-heading h1 {
@@ -23,18 +22,18 @@
 
 .activity-filters {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: end;
     gap: .9rem;
-    margin-bottom: 1rem;
 }
 
 .activity-filter {
     min-width: 0;
 }
 
-.activity-filter-search {
-    grid-column: span 2;
+.activity-filter-search,
+.activity-filter-actions {
+    grid-column: 1 / -1;
 }
 
 .activity-filter label {
@@ -48,6 +47,7 @@
 .activity-filter input,
 .activity-filter select {
     width: 100%;
+    min-width: 0;
     min-height: 2.65rem;
     padding: .55rem .65rem;
     background: #f6fafa;
@@ -68,8 +68,19 @@
 
 .activity-filter-actions {
     display: flex;
-    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: .45rem;
+}
+
+.activity-filter-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.65rem;
+    padding: .5rem .9rem;
+    font-size: .9rem;
+    line-height: 1.2;
+    white-space: nowrap;
 }
 
 .activity-results-heading {
@@ -160,12 +171,44 @@
     outline-offset: 2px;
 }
 
-@media (max-width: 500px) {
-    .activity-page {
-        padding-top: 1.25rem;
+@media (max-width: 1100px) {
+    .activity-shell .sidebar-nav-toggle > span,
+    .activity-shell .sidebar-nav a span {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
 
-    .activity-filter-search {
-        grid-column: 1 / -1;
+    .activity-shell .sidebar-dropdown-arrow {
+        flex-shrink: 0;
+    }
+}
+
+@container (min-width: 530px) {
+    .activity-filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@container (min-width: 800px) {
+    .activity-filters {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+
+    .activity-filter-search,
+    .activity-filter-actions {
+        grid-column: span 2;
+    }
+}
+
+@container (max-width: 320px) {
+    .activity-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 500px) {
+    .activity-shell {
+        padding-top: 1.25rem;
     }
 }

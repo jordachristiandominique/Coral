@@ -1,0 +1,16 @@
+{% load static %}
+{% with current_page=request.resolver_match.url_name %}
+<div class="sidebar-nav-dropdown{% if current_page == 'manage_users' or current_page == 'accept_researcher' or current_page == 'activity_logs' %} is-open{% endif %}">
+    <button type="button" class="sidebar-nav-toggle" data-toggle="users-dropdown" aria-controls="users-dropdown"
+        aria-expanded="{% if current_page == 'manage_users' or current_page == 'accept_researcher' or current_page == 'activity_logs' %}true{% else %}false{% endif %}">
+        <img src="{% static 'icons/accept-researcher.png' %}" alt="" aria-hidden="true" class="sidebar-icon">
+        <span>User Management</span>
+        <img src="{% static 'images/down.png' %}" alt="" aria-hidden="true" class="sidebar-dropdown-arrow">
+    </button>
+    <div class="sidebar-nav-items" id="users-dropdown"{% if current_page != 'manage_users' and current_page != 'accept_researcher' and current_page != 'activity_logs' %} hidden{% endif %}>
+        <a href="{% url 'manage_users' %}" class="sidebar-nav-subitem{% if current_page == 'manage_users' %} is-active{% endif %}"{% if current_page == 'manage_users' %} aria-current="page"{% endif %}><span>Manage Users</span></a>
+        <a href="{% url 'accept_researcher' %}" class="sidebar-nav-subitem{% if current_page == 'accept_researcher' %} is-active{% endif %}"{% if current_page == 'accept_researcher' %} aria-current="page"{% endif %}><span>Accept Researcher</span></a>
+        <a href="{% url 'activity_logs' %}" class="sidebar-nav-subitem{% if current_page == 'activity_logs' %} is-active{% endif %}"{% if current_page == 'activity_logs' %} aria-current="page"{% endif %}><span>Activity Logs</span></a>
+    </div>
+</div>
+{% endwith %}
