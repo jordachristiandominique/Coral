@@ -11,6 +11,7 @@ urlpatterns = [
     path('researcher/dashboard/', views.researcher_dashboard, name='researcher_dashboard'),
     path('researcher/settings/', views.account_settings, name='account_settings'),
     path('researcher/accept-researcher/', views.accept_researcher, name='accept_researcher'),
+    path('researcher/activity-logs/', views.activity_logs, name='activity_logs'),
     path('notifications/', views.notification_feed, name='notification_feed'),
     path('notifications/status/', views.notification_status, name='notification_status'),
     path('notifications/mark-read/', views.notifications_mark_read, name='notifications_mark_read'),

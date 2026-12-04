@@ -79,6 +79,8 @@ detection review data require reanalysis before box editing.
 
 **Context processor:** `accounts.context_processors.notifications` — injects `nav_notifications` (latest 10) + `nav_unread_count` for the navbar bell; wired in `coral_app/settings.py` `TEMPLATES['OPTIONS']['context_processors']`.
 
+**Activity Logs:** Admins and superadmins can browse and filter a read-only history at `/accounts/researcher/activity-logs/`. Migration `0024_activity_log` adds actor and target snapshots and an optional link from notifications. Researcher approvals and changes to saved analysis results write audit entries in the same transactions as their notifications.
+
 ## 3. HTTP layer
 
 ### URL patterns

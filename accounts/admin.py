@@ -1,10 +1,13 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserChangeForm
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.shortcuts import redirect
 
+from .activity import can_view_activity_logs, record_account_approval
 from .email_verification import has_verified_registration_email
-from .models import User, DataRepository, SurveyImage, Report
+from .models import ActivityLog, User, DataRepository, SurveyImage, Report
 
 
 class CoralSenseAdminUserChangeForm(UserChangeForm):
@@ -35,6 +38,35 @@ class CustomUserAdmin(UserAdmin):
     list_display = ('username', 'email', 'get_full_name', 'role', 'is_staff')
     list_filter = UserAdmin.list_filter + ('role',)
     search_fields = ('username', 'email', 'first_name', 'last_name')
+
+    @transaction.atomic
+    def save_model(self, request, obj, form, change):
+        was_pending = change and obj.is_researcher() and User.objects.select_for_update().filter(
+            pk=obj.pk, role='pending',
+        ).exists()
+        super().save_model(request, obj, form, change)
+        if was_pending:
+            record_account_approval(request.user, obj)
+
+
+@admin.register(ActivityLog)
+class ActivityLogAdmin(admin.ModelAdmin):
+    def has_view_permission(self, request, obj=None):
+        return can_view_activity_logs(request.user)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        if not self.has_view_permission(request):
+            raise PermissionDenied
+        return redirect('activity_logs')
 
 
 @admin.register(DataRepository)

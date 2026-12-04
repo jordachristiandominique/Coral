@@ -11,11 +11,37 @@ from django.urls import reverse
 from django.utils.crypto import salted_hmac
 
 from .account_email import account_email_logo_url, send_account_message
-from .models import User
+from .models import ActivityLog, User
 
 
 logger = logging.getLogger(__name__)
 PASSWORD_RESET_REQUEST_COOLDOWN_SECONDS = 180
+
+
+class ActivityLogFilterForm(forms.Form):
+    q = forms.CharField(
+        label='Search', required=False, max_length=150,
+        widget=forms.TextInput(attrs={'type': 'search', 'placeholder': 'Name, description, or record ID'}),
+    )
+    role = forms.ChoiceField(required=False, choices=[('', 'All roles'), *User.ROLE_CHOICES])
+    module = forms.ChoiceField(required=False, choices=[('', 'All modules'), *ActivityLog.Module.choices])
+    action = forms.ChoiceField(required=False, choices=[('', 'All actions'), *ActivityLog.Action.choices])
+    status = forms.ChoiceField(required=False, choices=[('', 'All statuses'), *ActivityLog.Status.choices])
+    date_from = forms.DateField(
+        label='From date', required=False, widget=forms.DateInput(attrs={'type': 'date'}),
+        input_formats=['%Y-%m-%d'],
+    )
+    date_to = forms.DateField(
+        label='To date', required=False, widget=forms.DateInput(attrs={'type': 'date'}),
+        input_formats=['%Y-%m-%d'],
+    )
+
+    def clean(self):
+        data = super().clean()
+        start, end = data.get('date_from'), data.get('date_to')
+        if start and end and start > end:
+            self.add_error('date_to', 'Choose an end date on or after the start date.')
+        return data
 
 
 class SurveyorSelectMultiple(forms.SelectMultiple):

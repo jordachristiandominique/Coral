@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static tz %}
+
+{% block title %}Activity Logs | CoralSense{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/researcher_dashboard.css' %}?v=17">
+<link rel="stylesheet" href="{% static 'css/activity_logs.css' %}">
+{% endblock %}
+
+{% block content %}
+{% if user.is_superadmin %}
+    {% url 'admin:index' as home_url %}
+{% else %}
+    {% url 'researcher_dashboard' as home_url %}
+{% endif %}
+<header class="researcher-navbar">
+    <div class="container nav-shell">
+        <a href="{{ home_url }}" class="nav-brand">
+            <img src="{% static 'images/logo.png' %}" alt="CoralSense" class="nav-brand-logo">
+        </a>
+        <div class="nav-profile">
+            {% include 'accounts/partials/_profile_menu.html' %}
+        </div>
+    </div>
+</header>
+
+<section class="container activity-page" aria-labelledby="activity-title">
+    <div class="activity-heading">
+        <h1 id="activity-title">Activity Logs</h1>
+        <p>Review account approvals and corrections to saved analysis results.</p>
+    </div>
+
+    <form method="get" action="{% url 'activity_logs' %}" class="surface-card activity-filters" aria-label="Filter activity logs">
+        {% for field in form %}
+        <div class="activity-filter{% if field.name == 'q' %} activity-filter-search{% endif %}">
+            {{ field.label_tag }}
+            {{ field }}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+        <div class="activity-filter-actions">
+            <button class="btn btn-primary" type="submit">Apply filters</button>
+            <a class="btn btn-secondary" href="{% url 'activity_logs' %}">Clear</a>
+        </div>
+    </form>
+
+    <section class="surface-card activity-results" aria-labelledby="activity-results-title">
+        <div class="activity-results-heading">
+            <h2 id="activity-results-title">Recorded activity</h2>
+            <span>{{ page.paginator.count }} entr{{ page.paginator.count|pluralize:"y,ies" }}</span>
+        </div>
+        {% if page.object_list %}
+        <div class="activity-table-scroll" role="region" aria-labelledby="activity-results-title" tabindex="0">
+            <table class="activity-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Date and time (Manila)</th>
+                        <th scope="col">User</th>
+                        <th scope="col">Action and module</th>
+                        <th scope="col">Description</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in page %}
+                    <tr>
+                        <td class="activity-date">
+                            <time datetime="{{ entry.created_at|localtime|date:'c' }}">
+                                <span>{{ entry.created_at|localtime|date:"M j, Y" }}</span>
+                                <span class="activity-secondary">{{ entry.created_at|localtime|date:"g:i:s A" }}</span>
+                            </time>
+                        </td>
+                        <td>
+                            <strong>{{ entry.actor_name }}</strong>
+                            <span class="activity-secondary">{{ entry.get_actor_role_display }} · #{{ entry.actor_id }}</span>
+                        </td>
+                        <td>
+                            <strong>{{ entry.get_action_display }}</strong>
+                            <span class="activity-secondary">{{ entry.get_module_display }}</span>
+                        </td>
+                        <td class="activity-description">
+                            {{ entry.description }}
+                            <span class="activity-secondary">{{ entry.get_target_type_display }} #{{ entry.target_id }}</span>
+                        </td>
+                        <td><span class="activity-status">{{ entry.get_status_display }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page.has_other_pages %}
+        <nav class="activity-pagination" aria-label="Activity log pages">
+            {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Previous</a>{% endif %}
+            <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Next</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% elif form.errors %}
+        <p class="activity-empty">Review the filters above and try again.</p>
+        {% else %}
+        <p class="activity-empty">No activity matches these filters.</p>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

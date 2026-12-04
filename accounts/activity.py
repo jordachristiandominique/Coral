@@ -1,0 +1,40 @@
+from django.urls import reverse
+
+from .models import ActivityLog, Notification
+
+
+def can_view_activity_logs(user):
+    return user.is_authenticated and user.is_active and (user.is_admin() or user.is_superadmin())
+
+
+def record_activity(actor, *, module, action, target_type, target_id, description):
+    return ActivityLog.objects.create(
+        actor_id=actor.pk,
+        actor_name=actor.get_full_name() or actor.username,
+        actor_role=actor.role,
+        module=module,
+        action=action,
+        target_type=target_type,
+        target_id=target_id,
+        description=description,
+    )
+
+
+def record_account_approval(actor, researcher):
+    """Save the audit entry and recipient alert inside the caller's approval transaction."""
+    name = researcher.get_full_name() or f'User #{researcher.pk}'
+    activity = record_activity(
+        actor,
+        module=ActivityLog.Module.ACCOUNTS,
+        action=ActivityLog.Action.ACCOUNT_APPROVED,
+        target_type=ActivityLog.Target.USER,
+        target_id=researcher.pk,
+        description=f'{name} was approved as a researcher.',
+    )
+    Notification.objects.create(
+        recipient=researcher,
+        activity=activity,
+        verb='account_approved',
+        message='Your account has been approved — welcome to CoralSense!',
+        url=reverse('researcher_dashboard'),
+    )

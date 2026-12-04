@@ -10,7 +10,8 @@ from io import BytesIO
 from allauth.account.models import EmailAddress
 from allauth.socialaccount.adapter import get_adapter as get_social_adapter
 from allauth.socialaccount.models import SocialApp
-from django.core.exceptions import MultipleObjectsReturned
+from django.core.exceptions import MultipleObjectsReturned, PermissionDenied
+from django.core.paginator import Paginator
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
 from django.contrib.auth.forms import PasswordChangeForm
@@ -29,12 +30,13 @@ from django.db.models.functions import Lower, TruncMonth
 from django.db.models import Count, Avg
 from django.http import HttpResponse, JsonResponse
 from .forms import CustomUserCreationForm, LoginForm, CustomPasswordResetForm, CustomSetPasswordForm
-from .forms import SurveyorTagsForm, surveyor_names_with_tags
+from .activity import can_view_activity_logs, record_account_approval, record_activity
+from .forms import ActivityLogFilterForm, SurveyorTagsForm, surveyor_names_with_tags
 from .email_verification import (
     VERIFICATION_USER_SESSION_KEY, has_verified_registration_email, request_registration_verification,
 )
 from .models import (
-    User, DataRepository, SurveyImage, Transect, Notification, POINT_CLASS_CODES,
+    User, ActivityLog, DataRepository, SurveyImage, Transect, Notification, POINT_CLASS_CODES,
     NATIONAL_HCC_AVERAGE, compute_coverage, classify_hcc, compute_site_hcc,
 )
 from .image_annotator import render_annotated_bytes
@@ -790,12 +792,7 @@ def accept_researcher(request):
                             return redirect('accept_researcher')
                         pending_user.role = 'researcher'
                         pending_user.save(update_fields=['role', 'updated_at'])
-                        Notification.objects.create(
-                            recipient=pending_user,
-                            verb='account_approved',
-                            message='Your account has been approved — welcome to CoralSense!',
-                            url=reverse('researcher_dashboard'),
-                        )
+                        record_account_approval(request.user, pending_user)
                     messages.success(request, f'{pending_user.get_full_name() or pending_user.email} has been approved.')
                 except User.DoesNotExist:
                     messages.error(request, 'Pending user not found or already processed.')
@@ -812,6 +809,34 @@ def accept_researcher(request):
         'pending_researchers': pending_researchers,
     }
     return render(request, 'accounts/accept_researcher.html', context)
+
+
+@login_required(login_url='login')
+@never_cache
+@require_http_methods(['GET', 'HEAD'])
+def activity_logs(request):
+    if not can_view_activity_logs(request.user):
+        raise PermissionDenied
+
+    form = ActivityLogFilterForm(request.GET)
+    entries = ActivityLog.objects.none()
+    if form.is_valid():
+        data = form.cleaned_data
+        entries = ActivityLog.objects.all()
+        fields = {
+            'role': 'actor_role', 'module': 'module', 'action': 'action',
+            'status': 'status', 'date_from': 'created_at__date__gte', 'date_to': 'created_at__date__lte',
+        }
+        entries = entries.filter(**{lookup: data[key] for key, lookup in fields.items() if data.get(key)})
+        if data['q']:
+            query = data['q']
+            matches = Q(actor_name__icontains=query) | Q(description__icontains=query)
+            if query.isascii() and query.isdecimal() and len(query) <= 19:
+                matches |= Q(actor_id=int(query)) | Q(target_id=int(query))
+            entries = entries.filter(matches)
+
+    page = Paginator(entries, 25).get_page(request.GET.get('page'))
+    return render(request, 'accounts/activity_logs.html', {'form': form, 'page': page})
 
 
 @login_required(login_url='login')
@@ -872,10 +897,10 @@ def _repository_notification_recipient_ids(batch, actor):
     ).exclude(pk=actor.pk).values_list('pk', flat=True)
 
 
-def _notify_repository_participants(batch, recipient_ids, verb, message):
+def _notify_repository_participants(batch, recipient_ids, verb, message, *, activity=None):
     url = reverse('batch_detail', args=[batch.pk])
     Notification.objects.bulk_create([
-        Notification(recipient_id=recipient_id, verb=verb, message=message, url=url)
+        Notification(recipient_id=recipient_id, verb=verb, message=message, url=url, activity=activity)
         for recipient_id in recipient_ids
     ])
 
@@ -1581,7 +1606,7 @@ def edit_image_result(request, image_id):
                 transect.coverage_percent = result['percent']
                 transect.coverage_category = result['coverage_class'] or ''
                 transect.save(update_fields=['coverage_percent', 'coverage_category'])
-            if recipients:
+            if review_changed:
                 message = f'A reviewed image result was updated in {batch.name}.'
                 current_hcc = site['site_percent']
                 if hcc_may_change and current_hcc is not None and current_hcc != previous_hcc:
@@ -1589,7 +1614,18 @@ def edit_image_result(request, image_id):
                         message += f' Site HCC is now {current_hcc:g}%.'
                     else:
                         message += f' Site HCC changed from {previous_hcc:g}% to {current_hcc:g}%.'
-                _notify_repository_participants(batch, recipients, 'analysis_corrected', message)
+                activity = record_activity(
+                    request.user,
+                    module=ActivityLog.Module.ANALYSIS,
+                    action=ActivityLog.Action.ANALYSIS_CORRECTED,
+                    target_type=ActivityLog.Target.SURVEY_IMAGE,
+                    target_id=image.pk,
+                    description=message,
+                )
+                if recipients:
+                    _notify_repository_participants(
+                        batch, recipients, 'analysis_corrected', message, activity=activity,
+                    )
         messages.success(request, 'Image results updated.')
         return JsonResponse({'redirect_url': reverse('batch_detail', args=[batch.pk])})
 

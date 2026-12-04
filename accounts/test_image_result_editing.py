@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from .models import DataRepository, Notification, SurveyImage, Transect, User, compute_site_hcc
+from .models import ActivityLog, DataRepository, Notification, SurveyImage, Transect, User, compute_site_hcc
 from .test_upload_review import representative_payload
 
 
@@ -58,6 +58,10 @@ class ImageResultEditingTests(TestCase):
         self.assertEqual(self.photo.image.name, filename)
         self.assertEqual(self.batch.images.count(), 1)
         self.assertEqual(self.batch.transects.count(), 1)
+        event = ActivityLog.objects.get(action=ActivityLog.Action.ANALYSIS_CORRECTED)
+        self.assertEqual((event.actor_id, event.actor_role, event.target_id),
+                         (self.owner.pk, 'researcher', self.photo.pk))
+        self.assertFalse(event.notifications.exists())
 
     def test_stale_save_and_invalid_points_leave_existing_results_intact(self):
         member = User.objects.create_user(username='waiting-for-edit', role='researcher')
@@ -73,6 +77,7 @@ class ImageResultEditingTests(TestCase):
         self.photo.refresh_from_db()
         self.assertEqual(self.photo.point_classes, original)
         self.assertFalse(Notification.objects.filter(recipient=member, verb='analysis_corrected').exists())
+        self.assertFalse(ActivityLog.objects.exists())
 
     def test_corrected_analysis_notifies_participants_with_the_change_in_site_hcc(self):
         admin = User.objects.create_user(username='correcting-admin', role='admin')
@@ -98,8 +103,13 @@ class ImageResultEditingTests(TestCase):
         self.assertCountEqual(alerts.values_list('recipient_id', 'message', 'url'), [
             (self.owner.pk, expected, url), (member.pk, expected, url),
         ])
+        event = ActivityLog.objects.get(action=ActivityLog.Action.ANALYSIS_CORRECTED)
+        self.assertEqual(event.description, expected)
+        self.assertEqual(event.actor_id, admin.pk)
+        self.assertCountEqual(alerts.values_list('activity_id', flat=True), [event.pk, event.pk])
         self.assertEqual(self.client.post(self.url, self.post_data(changed)).status_code, 200)
         self.assertEqual(alerts.count(), 2)
+        self.assertEqual(ActivityLog.objects.count(), 1)
         self.client.force_login(member)
         feed = self.client.get(reverse('notification_feed')).json()
         self.assertEqual(feed['unread_count'], 1)
@@ -112,6 +122,7 @@ class ImageResultEditingTests(TestCase):
         preference['analysis']['square_lock'] = True
         self.assertEqual(self.client.post(self.url, self.post_data(preference)).status_code, 200)
         self.assertFalse(Notification.objects.filter(verb='analysis_corrected').exists())
+        self.assertFalse(ActivityLog.objects.exists())
 
         changed = deepcopy(preference)
         changed['points'][0]['x'] = .2

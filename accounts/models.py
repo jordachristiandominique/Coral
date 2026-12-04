@@ -355,6 +355,43 @@ class Report(models.Model):
         return self.status == 'failed'
 
 
+class ActivityLog(models.Model):
+    """An administrative audit record with actor and target snapshots."""
+
+    class Module(models.TextChoices):
+        ACCOUNTS = 'accounts', 'Accounts'
+        ANALYSIS = 'analysis', 'Analysis results'
+
+    class Action(models.TextChoices):
+        ACCOUNT_APPROVED = 'account_approved', 'Account approved'
+        ANALYSIS_CORRECTED = 'analysis_corrected', 'Saved analysis corrected'
+
+    class Target(models.TextChoices):
+        USER = 'user', 'User'
+        SURVEY_IMAGE = 'survey_image', 'Survey image'
+
+    class Status(models.TextChoices):
+        COMPLETED = 'completed', 'Completed'
+
+    actor_id = models.PositiveBigIntegerField()
+    actor_name = models.CharField(max_length=301)
+    actor_role = models.CharField(max_length=20, choices=User.ROLE_CHOICES)
+    module = models.CharField(max_length=32, choices=Module.choices)
+    action = models.CharField(max_length=40, choices=Action.choices)
+    target_type = models.CharField(max_length=32, choices=Target.choices)
+    target_id = models.PositiveBigIntegerField()
+    description = models.TextField()
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.COMPLETED)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        default_permissions = ('view',)
+        ordering = ['-created_at', '-pk']
+
+    def __str__(self):
+        return f'{self.get_action_display()} — {self.actor_name}'
+
+
 class Notification(models.Model):
     """A short in-app message shown in the navbar bell dropdown.
 
@@ -370,6 +407,9 @@ class Notification(models.Model):
 
     recipient = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='notifications'
+    )
+    activity = models.ForeignKey(
+        ActivityLog, on_delete=models.PROTECT, null=True, blank=True, related_name='notifications',
     )
     verb = models.CharField(max_length=40, choices=VERB_CHOICES)
     message = models.CharField(max_length=255)

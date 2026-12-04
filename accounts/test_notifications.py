@@ -4,7 +4,7 @@ from allauth.account.models import EmailAddress
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from .models import DataRepository, Notification, User
+from .models import ActivityLog, DataRepository, Notification, User
 
 
 class NotificationDeliveryTests(TestCase):
@@ -38,6 +38,15 @@ class NotificationDeliveryTests(TestCase):
         self.assertTrue(approved['researcher_approved'])
         self.assertEqual(approved['unread_count'], 1)
         self.assertEqual(approved['items'][0]['verb'], 'account_approved')
+        event = ActivityLog.objects.get(action=ActivityLog.Action.ACCOUNT_APPROVED)
+        self.assertEqual((event.actor_id, event.actor_role, event.target_id),
+                         (self.admin.pk, 'admin', self.researcher.pk))
+        self.assertEqual(self.researcher.notifications.get(verb='account_approved').activity, event)
+        self.admin_client.post(reverse('accept_researcher'), {
+            'action': 'approve', 'user_id': self.researcher.pk,
+        })
+        self.assertEqual(ActivityLog.objects.count(), 1)
+        self.assertEqual(self.researcher.notifications.count(), 1)
         self.client.force_login(self.other)
         self.assertEqual(self.client.get(self.feed).json()['items'], [])
 
