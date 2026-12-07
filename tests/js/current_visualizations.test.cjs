@@ -248,3 +248,39 @@ test('public map popups escape survey text and preserve missing analysis as a ne
     assert.doesNotMatch(calls[0].html, /<img>|<script>|Category D/);
     assert.match(calls[0].html, /&lt;script&gt;/);
 });
+
+test('surveyed-site bubbles stack larger HCC circles below smaller nearby sites', () => {
+    const context = visualizationContext('map_view.js');
+    const map = vm.runInContext('Object.create(CoralSenseMap.prototype)', context);
+    const fronted = [];
+    const coverage = { 1: 60, 2: 10, 3: 35, 4: null, 5: 90 };
+    map.markers = new Map(Object.keys(coverage).map(id => [Number(id), { bringToFront() { fronted.push(Number(id)); } }]));
+    map.markerLayer = { addLayer() {}, removeLayer() {} };
+    map.filteredBatches = [1, 2, 3, 4].map(id => ({ id, coverage: coverage[id] }));
+    map.updateMapVisibility();
+    // Last brought to front is drawn on top; the filtered-out site 5 is untouched.
+    assert.deepEqual(fronted, [1, 3, 2, 4]);
+});
+
+test('public map adds larger HCC circles before smaller nearby sites', () => {
+    const source = fs.readFileSync(path.join(__dirname, '../../static/js/public_dashboard.js'), 'utf8');
+    const start = source.indexOf('    function renderMarkers(filtered)');
+    const end = source.indexOf('    function renderSummary', start);
+    const added = [];
+    const render = vm.runInNewContext(`${source.slice(start, end)}\nrenderMarkers;`, {
+        markerLayer: { clearLayers() { added.length = 0; }, addLayer(marker) { added.push(marker.lat); } },
+        publicMarkers: new Map(),
+        publicSurveyLocations: rows => rows,
+        document: {getElementById() { return null; }},
+        map: { fitBounds() {}, getSize() { return {y: 500}; } },
+        L: { circleMarker([lat]) { return { lat, bindPopup() {} }; }, latLngBounds: coordinates => coordinates },
+        formatCoverage: String, colorForClass: () => '#1c5f6d', escapeHtml: String,
+        formatSurveyorText: String, buildClassDistributionHtml: () => '',
+    });
+    // Latitude identifies each site; later additions are drawn on top.
+    const coverage = { 1: 60, 2: 10, 3: 35, 4: null, 5: 90 };
+    const rows = Object.entries(coverage).map(([lat, value]) => ({ id: Number(lat), lat: Number(lat), lng: 125, coverage: value, classCode: 'A', area: 'Reef' }));
+    render(rows);
+    assert.deepEqual(added, [5, 1, 3, 2, 4]);
+    assert.deepEqual(rows.map(row => row.lat), [1, 2, 3, 4, 5]);
+});

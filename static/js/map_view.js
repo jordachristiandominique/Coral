@@ -376,6 +376,14 @@ class CoralSenseMap {
                 this.markerLayer.removeLayer(marker);
             }
         });
+        this.stackMarkersBySize();
+    }
+
+    /** Draw larger circles first so smaller nearby sites stay visible and clickable on top. */
+    stackMarkersBySize() {
+        [...this.filteredBatches]
+            .sort((a, b) => this.getRadius(b) - this.getRadius(a))
+            .forEach(batch => this.markers.get(batch.id)?.bringToFront?.());
     }
 
     updateStats() {

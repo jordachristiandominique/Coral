@@ -186,10 +186,16 @@ const initializePublicDashboard = function () {
         publicMarkers.clear();
 
         const mapped = publicSurveyLocations(filtered);
-        mapped.forEach(function (row) {
+        const markerRadius = function (row) {
+            return row.coverage == null ? 7 : 8 + Math.max(0, Math.min(100, row.coverage)) / 100 * 16;
+        };
+        // Add larger circles first so smaller nearby sites are drawn on top and stay clickable.
+        mapped.slice().sort(function (a, b) {
+            return markerRadius(b) - markerRadius(a);
+        }).forEach(function (row) {
             const coverageLabel = formatCoverage(row.coverage);
             const marker = L.circleMarker([row.lat, row.lng], {
-                radius: row.coverage == null ? 7 : 8 + Math.max(0, Math.min(100, row.coverage)) / 100 * 16,
+                radius: markerRadius(row),
                 color: '#ffffff',
                 weight: 2,
                 fillColor: colorForClass(row.classCode),
