@@ -176,3 +176,25 @@ class RepositorySharingTests(TestCase):
             surveyor_tags_present='True', surveyor_ids=[self.outsider.pk],
         )), self.detail_url)
         self.assertEqual(list(self.repository.surveyors.values_list('pk', flat=True)), [self.outsider.pk])
+
+    def test_details_links_are_shown_only_for_viewable_repositories(self):
+        admin = User.objects.create_user(username='sharing-details-admin', role='admin')
+        disabled = 'disabled title="Only the owner, tagged surveyors and administrators can open this repository.">Details'
+        for user, can_view in ((self.owner, True), (self.member, True), (admin, True), (self.outsider, False)):
+            self.client.force_login(user)
+            for route in ('researcher_dashboard', 'analysis_results'):
+                with self.subTest(user=user.username, route=route):
+                    response = self.client.get(reverse(route))
+                    self.assertContains(response, 'Shared Reef')
+                    if can_view:
+                        self.assertContains(response, f'href="{self.detail_url}" class="action-outline">Details')
+                        self.assertNotContains(response, disabled)
+                    else:
+                        self.assertNotContains(response, f'href="{self.detail_url}"')
+                        self.assertContains(response, disabled)
+            with self.subTest(user=user.username, route='map_view'):
+                features = json.loads(self.client.get(reverse('map_view')).context['geojson_data'])['features']
+                site = next(f['properties'] for f in features if f['properties']['id'] == self.repository.pk)
+                self.assertIs(site['canView'], can_view)
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(self.detail_url).status_code, 404)

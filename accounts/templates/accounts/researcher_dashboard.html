@@ -140,7 +140,11 @@
                         </div>
 
                         <div class="batch-actions">
+                            {% if row.id in excel_repository_ids %}
                             <a href="{% url 'batch_detail' row.id %}" class="action-outline">Details</a>
+                            {% else %}
+                            <button type="button" class="action-outline" disabled title="Only the owner, tagged surveyors and administrators can open this repository.">Details</button>
+                            {% endif %}
                             {% if row.id in excel_repository_ids %}
                             <a href="{% url 'batch_export_excel' row.id %}" class="action-outline">Excel</a>
                             {% else %}

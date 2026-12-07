@@ -161,7 +161,8 @@ class CoralSenseMap {
                 transectCount: props.transectCount,
                 coverage: props.coverage,
                 coverageClass: props.coverageClass,
-                classBreakdown: props.classBreakdown || {}
+                classBreakdown: props.classBreakdown || {},
+                canView: props.canView === true
             };
 
             this.allBatches.push(batch);
@@ -305,10 +306,14 @@ class CoralSenseMap {
                 ${coverageHtml}
                 ${compositionHtml}
                 <div class="popup-item" style="margin-top: 10px;">
-                    <a href="/accounts/researcher/batches/${batch.id}/"
-                        style="color: #2a8793; font-weight: 600; text-decoration: none;">
-                        View Full Details &rarr;
-                    </a>
+                    ${batch.canView
+                        ? `<a href="/accounts/researcher/batches/${batch.id}/"
+                            style="color: #2a8793; font-weight: 600; text-decoration: none;">
+                            View Full Details &rarr;
+                        </a>`
+                        : `<span class="popup-restricted">Restricted: uploaded by
+                            ${this.escapeHtml(batch.uploadedBy || 'another researcher')}.
+                            Only the owner, tagged surveyors and administrators can open this repository.</span>`}
                 </div>
             </div>
         `;

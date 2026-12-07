@@ -1463,6 +1463,7 @@ def map_view(request):
         batch.coverage_class = site['coverage_class']
 
     # Convert batches to GeoJSON format for map
+    viewable_ids = set(DataRepository.objects.viewable_by(request.user).values_list('pk', flat=True))
     features = []
     for batch in batches_qs:
         features.append({
@@ -1486,6 +1487,7 @@ def map_view(request):
                 'dominantCoralType': batch.dominant_coral_type,
                 'hardCoralPct': batch.class_breakdown.get('Hard Coral', 0),
                 'softCoralPct': batch.class_breakdown.get('Soft Coral', 0),
+                'canView': batch.id in viewable_ids,
             }
         })
 

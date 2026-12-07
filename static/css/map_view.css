@@ -300,6 +300,13 @@
     align-items: flex-start;
 }
 
+.popup-restricted {
+    color: #688792;
+    font-size: 12px;
+    font-style: italic;
+    line-height: 1.4;
+}
+
 .popup-label {
     font-weight: 600;
     color: #688792;
