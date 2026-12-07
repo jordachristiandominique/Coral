@@ -95,7 +95,10 @@ class RepositorySharingTests(TestCase):
             with self.subTest(route=route):
                 response = self.client.get(reverse(route, kwargs=kwargs))
                 self.assertEqual(response.status_code, 200)
-                response.close()
+                # Consume file streams so the test client closes them; an explicit
+                # close() drops the PostgreSQL test transaction's connection.
+                if response.streaming:
+                    b''.join(response.streaming_content)
 
     def test_tagged_user_cannot_edit_append_change_visibility_or_trash(self):
         self.client.force_login(self.member)
