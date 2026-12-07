@@ -645,12 +645,16 @@ undo and hides while results are pending. The review UI suppresses the
 
 The public dashboard map (`static/js/public_dashboard.js`) uses the researcher
 map's satellite/ocean/street layers, HCC colors and proportional marker sizes.
-It selects the latest matching survey per coordinate after date/category filters,
-breaking same-date ties by creation time then ID, and excludes map-hidden surveys
-from markers and bounds. Missing analysis uses a neutral marker. Public summaries,
+It selects the latest survey per coordinate within the date range (Surveyed Sites
+also applies search first), breaking same-date ties by creation time then ID, and
+excludes map-hidden surveys from markers and bounds. The HCC category filter then
+applies to that latest survey, so an older survey never replaces a location's
+newer result; both maps share this order and larger circles are drawn beneath
+smaller ones. Missing analysis uses a neutral marker. Public summaries,
 charts and Recent Findings retain historical matching surveys. View details opens
 a public summary dialog, with Show location focusing the latest displayed survey
-at those coordinates; it does not grant access to private images or edit routes.
+at those coordinates (hidden when the filters display no marker there); it does
+not grant access to private images or edit routes.
 The public view prefetches images and transect images for its existing composition
 and canonical HCC passes. The educational guide reads category wording from the
 model constants and illustrates ten representative markers.

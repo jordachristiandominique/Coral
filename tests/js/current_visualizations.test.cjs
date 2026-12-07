@@ -124,7 +124,7 @@ test('surveyed-site date filtering and clearing keep one displayed marker per lo
 
 test('public map hides disabled surveys and fits bounds to visible markers, including older payloads', () => {
     const source = fs.readFileSync(path.join(__dirname, '../../static/js/public_dashboard.js'), 'utf8');
-    const start = source.indexOf('    function renderMarkers(filtered)');
+    const start = source.indexOf('    function renderMarkers(mapped)');
     const end = source.indexOf('    function renderSummary', start);
     assert(start >= 0 && end > start);
     const markers = [], bounds = [];
@@ -141,11 +141,13 @@ test('public map hides disabled surveys and fits bounds to visible markers, incl
         formatCoverage: String, colorForClass: () => '#1c5f6d', escapeHtml: String,
         formatSurveyorText: String, describeCoverageClass: String, buildClassDistributionHtml: () => '',
     });
+    const locate = vm.runInContext('publicSurveyLocations', visualizationContext('public_dashboard.js'));
     const row = { lat: 7, lng: 125, coverage: 50, classCode: 'A', area: 'Reef' };
-    render([{ ...row, mapVisible: false }, { ...row, lat: 8 }, { ...row, lat: 9, mapVisible: true }]);
+    // Hidden surveys are removed when map locations are selected, before markers render.
+    render(locate([{ ...row, mapVisible: false }, { ...row, lat: 8 }, { ...row, lat: 9, mapVisible: true }]));
     assert.deepEqual(markers.map(marker => Array.from(marker.coordinates)), [[8, 125], [9, 125]]);
     assert.deepEqual(Array.from(bounds[0], coordinate => Array.from(coordinate)), [[8, 125], [9, 125]]);
-    render([{ ...row, mapVisible: false }]);
+    render(locate([{ ...row, mapVisible: false }]));
     assert.equal(markers.length, 0);
     assert.equal(bounds.length, 1);
 });
@@ -225,7 +227,7 @@ test('public and researcher maps select the same newest survey at overlapping co
 
 test('public map popups escape survey text and preserve missing analysis as a neutral marker', () => {
     const source = fs.readFileSync(path.join(__dirname, '../../static/js/public_dashboard.js'), 'utf8');
-    const start = source.indexOf('    function renderMarkers(filtered)');
+    const start = source.indexOf('    function renderMarkers(mapped)');
     const end = source.indexOf('    function renderSummary', start);
     const helperContext = visualizationContext('public_dashboard.js');
     const calls = [];
@@ -264,7 +266,7 @@ test('surveyed-site bubbles stack larger HCC circles below smaller nearby sites'
 
 test('public map adds larger HCC circles before smaller nearby sites', () => {
     const source = fs.readFileSync(path.join(__dirname, '../../static/js/public_dashboard.js'), 'utf8');
-    const start = source.indexOf('    function renderMarkers(filtered)');
+    const start = source.indexOf('    function renderMarkers(mapped)');
     const end = source.indexOf('    function renderSummary', start);
     const added = [];
     const render = vm.runInNewContext(`${source.slice(start, end)}\nrenderMarkers;`, {
@@ -283,4 +285,65 @@ test('public map adds larger HCC circles before smaller nearby sites', () => {
     render(rows);
     assert.deepEqual(added, [5, 1, 3, 2, 4]);
     assert.deepEqual(rows.map(row => row.lat), [1, 2, 3, 4, 5]);
+});
+
+test("surveyed-site category filter applies to each location's latest survey within the date range", () => {
+    const context = visualizationContext('map_view.js');
+    const controls = {
+        'filter-search': { value: '' }, 'filter-date-start': { value: '' },
+        'filter-date-end': { value: '' }, 'filter-coverage': { value: 'A' },
+        'visible-count': { textContent: '' },
+    };
+    context.document.getElementById = id => controls[id];
+    const map = vm.runInContext('Object.create(CoralSenseMap.prototype)', context);
+    map.allBatches = [
+        { id: 1, name: 'Reef', area: 'Area', latitude: 7, longitude: 125, surveyDate: '2026-10-01', coverageClass: 'A', coverage: 50 },
+        { id: 2, name: 'Reef', area: 'Area', latitude: 7, longitude: 125, surveyDate: '2026-11-01', coverageClass: 'C', coverage: 25 },
+        { id: 3, name: 'Other', area: 'Area', latitude: 8, longitude: 125, surveyDate: '2026-11-01', coverageClass: 'A', coverage: 60 },
+    ];
+    map.markers = new Map();
+    map.markerLayer = { addLayer() {}, removeLayer() {} };
+    let summary;
+    map.renderSummary = rows => { summary = Array.from(rows, row => row.id); };
+    map.applyFilters();
+    // The older Category A survey no longer stands in for the newer Category C result.
+    assert.deepEqual(summary, [3]);
+    controls['filter-coverage'].value = 'C';
+    map.applyFilters();
+    assert.deepEqual(summary, [2]);
+    controls['filter-coverage'].value = 'A';
+    controls['filter-date-end'].value = '2026-10-31';
+    map.applyFilters();
+    // Within an earlier date range, that location's latest survey was Category A.
+    assert.deepEqual(summary, [1]);
+});
+
+test("public map category filter applies to each location's latest survey within the date range", () => {
+    const source = fs.readFileSync(path.join(__dirname, '../../static/js/public_dashboard.js'), 'utf8');
+    const start = source.indexOf('    function matchesDateRange(row)');
+    const end = source.indexOf('    function renderMarkers', start);
+    assert(start >= 0 && end > start);
+    const controls = { classFilter: { value: 'A' }, startDateInput: { value: '' }, endDateInput: { value: '' } };
+    const surveys = [
+        { id: 1, lat: 7, lng: 125, date: '2026-10-01', classCode: 'A' },
+        { id: 2, lat: 7, lng: 125, date: '2026-11-01', classCode: 'C' },
+        { id: 3, lat: 8, lng: 125, date: '2026-11-01', classCode: 'A' },
+    ];
+    const helpers = vm.runInNewContext(`${source.slice(start, end)}
+({ applyFilters, mapLocations, currentMapLocation });`, {
+        ...controls, surveys,
+        publicSurveyLocations: vm.runInContext('publicSurveyLocations', visualizationContext('public_dashboard.js')),
+        parseDate: value => value ? new Date(value + 'T00:00:00') : null,
+    });
+    const ids = rows => Array.from(rows, row => row.id);
+    assert.deepEqual(ids(helpers.mapLocations()), [3]);
+    // Charts and Recent Findings still include every matching survey.
+    assert.deepEqual(ids(helpers.applyFilters()), [1, 3]);
+    assert.equal(helpers.currentMapLocation(surveys[0]), undefined);
+    controls.classFilter.value = 'C';
+    assert.deepEqual(ids(helpers.mapLocations()), [2]);
+    controls.classFilter.value = 'A';
+    controls.endDateInput.value = '2026-10-31';
+    assert.deepEqual(ids(helpers.mapLocations()), [1]);
+    assert.equal(helpers.currentMapLocation(surveys[0]).id, 1);
 });

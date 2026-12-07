@@ -339,6 +339,8 @@ class CoralSenseMap {
         const dateEnd = document.getElementById('filter-date-end').value;
         const coverageClass = document.getElementById('filter-coverage').value;
 
+        // Search and dates choose which surveys count; the category then applies to each
+        // location's latest counted survey, so an older survey never stands in for it.
         this.filteredBatches = this.latestSurveysByLocation(this.allBatches.filter(batch => {
             if (searchText && !batch.name.toLowerCase().includes(searchText) &&
                 !batch.area.toLowerCase().includes(searchText)) {
@@ -346,9 +348,8 @@ class CoralSenseMap {
             }
             if (dateStart && batch.surveyDate < dateStart) return false;
             if (dateEnd && batch.surveyDate > dateEnd) return false;
-            if (coverageClass && batch.coverageClass !== coverageClass) return false;
             return true;
-        }));
+        })).filter(batch => !coverageClass || batch.coverageClass === coverageClass);
 
         this.updateMapVisibility();
         this.renderSummary(this.filteredBatches);

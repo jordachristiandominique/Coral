@@ -160,32 +160,37 @@ const initializePublicDashboard = function () {
         return html;
     }
 
-    function applyFilters() {
-        const classValue = classFilter.value;
+    function matchesDateRange(row) {
         const startDate = parseDate(startDateInput.value);
         const endDate = parseDate(endDateInput.value);
-
-        return surveys.filter(function (row) {
-            if (classValue !== 'ALL' && row.classCode !== classValue) {
-                return false;
-            }
-            const rowDate = parseDate(row.date);
-            if (startDate && rowDate < startDate) {
-                return false;
-            }
-            if (endDate && rowDate > endDate) {
-                return false;
-            }
-            return true;
-        });
+        const rowDate = parseDate(row.date);
+        return !(startDate && rowDate < startDate) && !(endDate && rowDate > endDate);
     }
 
-    function renderMarkers(filtered) {
+    function matchesCategory(row) {
+        return classFilter.value === 'ALL' || row.classCode === classFilter.value;
+    }
+
+    // Summaries, charts and Recent Findings use every survey matching all filters.
+    function applyFilters() {
+        return surveys.filter(row => matchesCategory(row) && matchesDateRange(row));
+    }
+
+    // The map shows each location's latest survey within the date range, then
+    // applies the category to that latest result so older surveys never stand in.
+    function mapLocations() {
+        return publicSurveyLocations(surveys.filter(matchesDateRange)).filter(matchesCategory);
+    }
+
+    function currentMapLocation(row) {
+        return mapLocations().find(item => item.lat === row.lat && item.lng === row.lng);
+    }
+
+    function renderMarkers(mapped) {
         if (!markerLayer) return;
         markerLayer.clearLayers();
         publicMarkers.clear();
 
-        const mapped = publicSurveyLocations(filtered);
         const markerRadius = function (row) {
             return row.coverage == null ? 7 : 8 + Math.max(0, Math.min(100, row.coverage)) / 100 * 16;
         };
@@ -405,7 +410,7 @@ const initializePublicDashboard = function () {
                 badge.textContent = 'Category ' + row.classCode;
                 badge.className = 'class-badge class-' + row.classCode.toLowerCase();
                 document.getElementById('survey-details-composition').innerHTML = buildClassDistributionHtml(row.classDistribution);
-                locationButton.hidden = !map || !publicSurveyLocations([row]).length;
+                locationButton.hidden = !map || !currentMapLocation(row);
                 detailsDialog.showModal();
             });
 
@@ -415,7 +420,7 @@ const initializePublicDashboard = function () {
 
     function renderAll() {
         const filtered = applyFilters();
-        renderMarkers(filtered);
+        renderMarkers(mapLocations());
         renderSummary(filtered);
         renderDonut(filtered);
         renderEcosystemDonut(filtered);
@@ -439,7 +444,7 @@ const initializePublicDashboard = function () {
             || event.clientY < rect.top || event.clientY > rect.bottom)) detailsDialog.close();
     });
     locationButton.addEventListener('click', function () {
-        const current = publicSurveyLocations(applyFilters()).find(row => row.lat === detailSurvey.lat && row.lng === detailSurvey.lng);
+        const current = currentMapLocation(detailSurvey);
         if (!current || !map) return;
         detailsDialog.close();
         document.getElementById('public-survey-map').scrollIntoView({block: 'center'});
