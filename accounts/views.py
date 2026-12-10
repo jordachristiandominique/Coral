@@ -30,7 +30,7 @@ from django.db.models.functions import Lower, TruncMonth
 from django.db.models import Count, Avg
 from django.http import HttpResponse, JsonResponse
 from .forms import CustomUserCreationForm, LoginForm, CustomPasswordResetForm, CustomSetPasswordForm
-from .activity import can_view_activity_logs, record_account_approval, record_activity
+from .activity import can_view_activity_logs, record_account_approval, record_activity, record_upload
 from .forms import ActivityLogFilterForm, SurveyorTagsForm, surveyor_names_with_tags
 from .email_verification import (
     VERIFICATION_USER_SESSION_KEY, has_verified_registration_email, request_registration_verification,
@@ -874,7 +874,7 @@ def notifications_mark_read(request):
     return JsonResponse({'ok': True, 'updated': updated})
 
 
-def _set_repository_surveyors(batch, surveyors, actor):
+def _set_repository_surveyors(batch, surveyors, actor, *, activity=None):
     """Save the tags and notify newly added collaborators in the same transaction."""
     previous_ids = set(batch.surveyors.values_list('pk', flat=True))
     batch.surveyors.set(surveyors)
@@ -885,6 +885,7 @@ def _set_repository_surveyors(batch, surveyors, actor):
             Notification(
                 recipient_id=recipient_id, verb='repository_shared',
                 message=f'A survey repository was shared with you: {batch.name}', url=url,
+                activity=activity,
             )
             for recipient_id in recipient_ids
         ])
@@ -1140,7 +1141,6 @@ def upload_batch(request):
                     latitude=latitude,
                     longitude=longitude,
                 )
-                _set_repository_surveyors(batch, surveyor_form.cleaned_data['surveyor_ids'], request.user)
 
             # One transect per submit, appended after any existing transects.
             # All transects in a site share the site's single location.
@@ -1182,10 +1182,18 @@ def upload_batch(request):
                 transect.coverage_category = data['coverage_class'] or ''
                 transect.save(update_fields=['coverage_percent', 'coverage_category'])
 
+            activity = record_upload(
+                request.user, batch, transect, len(images), is_new=existing_batch is None,
+            )
             if existing_batch is not None:
                 _notify_repository_participants(
                     batch, _repository_notification_recipient_ids(batch, request.user),
                     'transect_added', f'Transect {number} was added to {batch.name}.',
+                    activity=activity,
+                )
+            else:
+                _set_repository_surveyors(
+                    batch, surveyor_form.cleaned_data['surveyor_ids'], request.user, activity=activity,
                 )
 
         messages.success(

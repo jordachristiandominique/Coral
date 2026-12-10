@@ -361,14 +361,18 @@ class ActivityLog(models.Model):
     class Module(models.TextChoices):
         ACCOUNTS = 'accounts', 'Accounts'
         ANALYSIS = 'analysis', 'Analysis results'
+        REPOSITORIES = 'repositories', 'Data repositories'
 
     class Action(models.TextChoices):
         ACCOUNT_APPROVED = 'account_approved', 'Account approved'
         ANALYSIS_CORRECTED = 'analysis_corrected', 'Saved analysis corrected'
+        REPOSITORY_UPLOADED = 'repository_uploaded', 'Repository uploaded'
+        TRANSECT_UPLOADED = 'transect_uploaded', 'Transect uploaded'
 
     class Target(models.TextChoices):
         USER = 'user', 'User'
         SURVEY_IMAGE = 'survey_image', 'Survey image'
+        REPOSITORY = 'repository', 'Data repository'
 
     class Status(models.TextChoices):
         COMPLETED = 'completed', 'Completed'

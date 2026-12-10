@@ -2,6 +2,7 @@ from datetime import date
 from io import BytesIO
 import json
 import tempfile
+from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
@@ -9,7 +10,7 @@ from django.urls import reverse
 from PIL import Image
 
 from .forms import SurveyorTagsForm
-from .models import DataRepository, SurveyImage, Transect, User
+from .models import ActivityLog, DataRepository, Notification, SurveyImage, Transect, User
 
 
 class RepositorySharingTests(TestCase):
@@ -198,3 +199,47 @@ class RepositorySharingTests(TestCase):
                 self.assertIs(site['canView'], can_view)
         self.client.force_login(self.outsider)
         self.assertEqual(self.client.get(self.detail_url).status_code, 404)
+
+    def test_uploads_are_recorded_in_the_activity_log(self):
+        self.client.post(reverse('upload_batch'), self.upload_data(
+            surveyor_tags_present='True', surveyor_ids=[self.owner.pk, self.member.pk],
+        ))
+        repository = DataRepository.objects.get(name='New Shared Reef')
+        event = ActivityLog.objects.get()
+        self.assertEqual(
+            (event.actor_id, event.actor_role, event.module, event.action, event.target_type, event.target_id),
+            (self.owner.pk, 'researcher', 'repositories', 'repository_uploaded', 'repository', repository.pk),
+        )
+        self.assertEqual(event.description, 'New Shared Reef was uploaded with Transect 1 (1 image).')
+        shared = Notification.objects.get(verb='repository_shared')
+        self.assertEqual((shared.recipient, shared.activity), (self.member, event))
+
+        self.client.post(reverse('upload_batch'), self.upload_data(
+            existing_batch_id=self.repository.pk, images=[self.photo(), self.photo()],
+            image_quadrat_2=json.dumps(self.payload),
+        ))
+        event = ActivityLog.objects.get(action='transect_uploaded')
+        self.assertEqual(event.target_id, self.repository.pk)
+        self.assertEqual(event.description, 'Transect 2 (2 images) was uploaded to Shared Reef.')
+        self.assertEqual(Notification.objects.get(recipient=self.member, verb='transect_added').activity, event)
+
+        self.client.force_login(User.objects.create_user(username='upload-auditor', role='admin'))
+        response = self.client.get(reverse('activity_logs'), {
+            'module': 'repositories', 'action': 'transect_uploaded', 'role': 'researcher',
+        })
+        self.assertContains(response, event.description)
+        self.assertNotContains(response, 'New Shared Reef was uploaded')
+
+    def test_rejected_and_failed_uploads_are_not_recorded(self):
+        self.client.post(reverse('upload_batch'), self.upload_data(latitude=''))
+        self.client.force_login(self.member)
+        self.client.post(reverse('upload_batch'), self.upload_data(existing_batch_id=self.repository.pk))
+        self.assertFalse(ActivityLog.objects.exists())
+
+    def test_upload_is_rolled_back_when_its_log_entry_cannot_be_saved(self):
+        with (
+            patch('accounts.activity.ActivityLog.objects.create', side_effect=RuntimeError('log failed')),
+            self.assertRaises(RuntimeError),
+        ):
+            self.client.post(reverse('upload_batch'), self.upload_data())
+        self.assertFalse(DataRepository.objects.filter(name='New Shared Reef').exists())

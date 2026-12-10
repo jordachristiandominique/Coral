@@ -20,6 +20,25 @@ def record_activity(actor, *, module, action, target_type, target_id, descriptio
     )
 
 
+def record_upload(actor, repository, transect, image_count, *, is_new):
+    """Save the audit entry for one upload inside the caller's upload transaction."""
+    images = f'{image_count} image{"" if image_count == 1 else "s"}'
+    if is_new:
+        action = ActivityLog.Action.REPOSITORY_UPLOADED
+        description = f'{repository.name} was uploaded with {transect.label} ({images}).'
+    else:
+        action = ActivityLog.Action.TRANSECT_UPLOADED
+        description = f'{transect.label} ({images}) was uploaded to {repository.name}.'
+    return record_activity(
+        actor,
+        module=ActivityLog.Module.REPOSITORIES,
+        action=action,
+        target_type=ActivityLog.Target.REPOSITORY,
+        target_id=repository.pk,
+        description=description,
+    )
+
+
 def record_account_approval(actor, researcher):
     """Save the audit entry and recipient alert inside the caller's approval transaction."""
     name = researcher.get_full_name() or f'User #{researcher.pk}'
