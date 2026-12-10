@@ -1670,6 +1670,200 @@ html:has(.landing-hero) {
     box-shadow: 0 8px 14px rgba(34, 101, 117, 0.2);
 }
 
+/* Application screenshots */
+.preview-section {
+    margin: 4.4rem 0 4.2rem;
+}
+
+.preview-header {
+    max-width: 760px;
+    margin: 0 auto 1.6rem;
+    text-align: center;
+}
+
+.preview-header h2 {
+    font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+    line-height: 1.2;
+    color: #1c5f6d;
+    margin-bottom: 0.6rem;
+}
+
+.preview-header p {
+    color: #1c5f6d;
+    max-width: 66ch;
+    margin: 0 auto;
+}
+
+.preview-tabs {
+    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto 1.6rem;
+    padding: 4px;
+    border: 1px solid #c0dcde;
+    border-radius: 12px;
+    background: #deeff0;
+}
+
+.preview-tab {
+    min-height: 44px;
+    padding: 0.5rem 1.3rem;
+    border-radius: 8px;
+    background: transparent;
+    color: #1c5f6d;
+    font-size: 0.95rem;
+    transition: background-color 0.2s ease;
+}
+
+.preview-tab:hover {
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.preview-tab[aria-selected="true"] {
+    background: #1c5f6d;
+    color: #ffffff;
+}
+
+.preview-panel {
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.preview-stage {
+    margin: 0;
+}
+
+.preview-open {
+    display: block;
+    overflow: hidden;
+    border: 1px solid #c0dcde;
+    border-radius: 12px;
+    box-shadow: 0 16px 34px rgba(19, 74, 91, 0.14);
+    cursor: zoom-in;
+}
+
+.preview-open img,
+.preview-thumb img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 8 / 5;
+    object-fit: cover;
+}
+
+.preview-stage figcaption {
+    margin: 1rem 0 1.2rem;
+    color: #2a5e6e;
+    text-align: center;
+    text-wrap: pretty;
+}
+
+.preview-stage figcaption strong {
+    display: block;
+    color: #1c5f6d;
+    font-size: 1.1rem;
+}
+
+.preview-thumbs {
+    display: flex;
+    justify-content: center;
+    gap: 0.9rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.preview-thumbs li {
+    flex: 0 1 220px;
+    min-width: 0;
+}
+
+.preview-thumb {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 2px solid #c0dcde;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1c5f6d;
+    font-size: 0.88rem;
+    transition: border-color 0.2s ease;
+}
+
+.preview-thumb span {
+    display: block;
+    padding: 0.55rem 0.5rem;
+}
+
+.preview-thumb:hover {
+    border-color: #2a8793;
+}
+
+.preview-thumb[aria-pressed="true"] {
+    border-color: #1c5f6d;
+    background: #deeff0;
+}
+
+.preview-section button:focus-visible,
+.preview-dialog-scroll:focus-visible {
+    outline: 3px solid #0d3f4c;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #ffffff;
+}
+
+.preview-dialog {
+    width: min(1600px, 96vw);
+    max-width: none;
+    max-height: 94vh;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.preview-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.preview-dialog::backdrop {
+    background: rgba(8, 40, 54, 0.82);
+}
+
+.preview-dialog-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0.6rem 0.5rem 1rem;
+    color: #1c5f6d;
+    font-weight: 600;
+}
+
+.preview-dialog-close {
+    min-height: 44px;
+    padding: 0.4rem 1rem;
+    background: #1c5f6d;
+    color: #ffffff;
+}
+
+.preview-dialog-scroll {
+    min-height: 0;
+    overflow: auto;
+}
+
+.preview-dialog-scroll img {
+    display: block;
+    width: 100%;
+    /* On a phone the screenshot stays readable and scrolls sideways. */
+    min-width: 900px;
+    height: auto;
+}
+
 .about-project-section {
     margin: 4.2rem 0 2.2rem;
 }
@@ -2073,6 +2267,28 @@ html:has(.landing-hero) {
         grid-template-columns: 1fr;
     }
 
+    .preview-section {
+        margin-top: 3.4rem;
+    }
+
+    .preview-tab {
+        padding: 0.5rem 0.8rem;
+    }
+
+    /* Swipeable row, with the next screenshot peeking in. */
+    .preview-thumbs {
+        justify-content: flex-start;
+        padding: 6px 6px 0.8rem;
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scroll-padding-left: 6px;
+    }
+
+    .preview-thumbs li {
+        flex: 0 0 170px;
+        scroll-snap-align: start;
+    }
+
     .about-project-grid,
     .cta-banner,
     .biodiversity-grid {
@@ -2203,6 +2419,16 @@ html:has(.landing-hero) {
     .landing-header-inner,
     .landing-header-auth {
         gap: 0.5rem;
+    }
+
+    .preview-tabs {
+        width: 100%;
+    }
+
+    .preview-tab {
+        flex: 1 1 auto;
+        padding: 0.4rem 0.3rem;
+        font-size: 0.85rem;
     }
 
     .landing-header .landing-header-btn {

@@ -9,6 +9,81 @@ document.addEventListener('DOMContentLoaded', function () {
         }, { rootMargin: '-80px 0px 0px 0px' }).observe(hero);
     }
 
+    // Application screenshots: one tab per role, one large image per tab.
+    const previews = document.getElementById('previews');
+    if (previews) {
+        const tabs = Array.from(previews.querySelectorAll('[role="tab"]'));
+        const selectTab = (tab) => {
+            tabs.forEach((other) => {
+                const selected = other === tab;
+                other.setAttribute('aria-selected', String(selected));
+                other.tabIndex = selected ? 0 : -1;
+                document.getElementById(other.getAttribute('aria-controls')).hidden = !selected;
+            });
+        };
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => selectTab(tab));
+            tab.addEventListener('keydown', (event) => {
+                const target = {
+                    ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+                    ArrowRight: (index + 1) % tabs.length,
+                    Home: 0,
+                    End: tabs.length - 1
+                }[event.key];
+                if (target === undefined) {
+                    return;
+                }
+                event.preventDefault();
+                selectTab(tabs[target]);
+                tabs[target].focus();
+            });
+        });
+
+        const dialog = previews.querySelector('.preview-dialog');
+        const dialogImage = dialog.querySelector('img');
+
+        previews.querySelectorAll('.preview-panel').forEach((panel) => {
+            const open = panel.querySelector('[data-preview-open]');
+            const image = open.querySelector('img');
+            const title = panel.querySelector('[data-preview-title]');
+            const caption = panel.querySelector('[data-preview-caption]');
+            const thumbs = panel.querySelectorAll('.preview-thumb');
+
+            thumbs.forEach((thumb) => {
+                thumb.addEventListener('click', () => {
+                    const name = thumb.querySelector('span').textContent;
+                    thumbs.forEach((other) => other.setAttribute('aria-pressed', String(other === thumb)));
+                    image.src = thumb.dataset.full;
+                    image.alt = thumb.dataset.alt;
+                    open.href = thumb.dataset.full;
+                    open.setAttribute('aria-label', `Enlarge screenshot: ${name}`);
+                    title.textContent = name;
+                    caption.textContent = thumb.dataset.caption;
+                });
+            });
+
+            open.addEventListener('click', (event) => {
+                // Modified clicks and old browsers follow the link to the image itself.
+                if (event.ctrlKey || event.metaKey || event.shiftKey || typeof dialog.showModal !== 'function') {
+                    return;
+                }
+                event.preventDefault();
+                dialogImage.src = image.src;
+                dialogImage.alt = image.alt;
+                dialog.querySelector('#preview-dialog-title').textContent = title.textContent;
+                dialog.showModal();
+            });
+        });
+
+        dialog.querySelector('.preview-dialog-close').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) {
+                dialog.close();
+            }
+        });
+    }
+
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (!prefersReducedMotion && 'IntersectionObserver' in window) {

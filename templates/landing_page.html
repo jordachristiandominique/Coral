@@ -17,6 +17,7 @@
         </a>
         <nav class="landing-nav" aria-label="Main">
             <a href="#how-it-works">How It Works</a>
+            <a href="#previews">Screenshots</a>
             <a href="#hcc-scale">HCC Scale</a>
             <a href="#about-project">About</a>
         </nav>
@@ -188,6 +189,123 @@
         </div>
     </section>
 
+    <section class="preview-section" id="previews" aria-labelledby="preview-title">
+        <div class="preview-header">
+            <h2 id="preview-title">See CoralSense in Action</h2>
+            <p>Choose a role to see the pages it uses. Screenshots show sample data, not real survey results.</p>
+        </div>
+
+        <div class="preview-tabs" role="tablist" aria-label="Screenshots by role">
+            <button type="button" class="preview-tab" role="tab" id="preview-tab-public" aria-controls="preview-panel-public" aria-selected="true">Public visitor</button>
+            <button type="button" class="preview-tab" role="tab" id="preview-tab-researcher" aria-controls="preview-panel-researcher" aria-selected="false" tabindex="-1">Researcher</button>
+            <button type="button" class="preview-tab" role="tab" id="preview-tab-admin" aria-controls="preview-panel-admin" aria-selected="false" tabindex="-1">Administrator</button>
+        </div>
+
+        <div class="preview-panel" role="tabpanel" id="preview-panel-public" aria-labelledby="preview-tab-public">
+            <figure class="preview-stage">
+                <a href="{% static 'images/landing/screenshots/public-dashboard.webp' %}" class="preview-open" data-preview-open aria-label="Enlarge screenshot: Public dashboard">
+                    <img src="{% static 'images/landing/screenshots/public-dashboard.webp' %}" alt="Public dashboard with survey totals, average Hard Coral Cover, and a map of surveyed sites in the Davao Gulf" width="1600" height="1000" loading="lazy">
+                </a>
+                <figcaption aria-live="polite"><strong data-preview-title>Public dashboard</strong> <span data-preview-caption>See average Hard Coral Cover, survey areas and a map of surveyed sites without an account.</span></figcaption>
+            </figure>
+            <ul class="preview-thumbs" aria-label="Public visitor screenshots">
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="true" data-full="{% static 'images/landing/screenshots/public-dashboard.webp' %}"
+                        data-alt="Public dashboard with survey totals, average Hard Coral Cover, and a map of surveyed sites in the Davao Gulf" data-caption="See average Hard Coral Cover, survey areas and a map of surveyed sites without an account.">
+                        <img src="{% static 'images/landing/screenshots/public-dashboard-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Public dashboard</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/public-survey-details.webp' %}"
+                        data-alt="Survey details window showing the area, date, Hard Coral Cover, category, and benthic substrate composition of a site" data-caption="Open any survey to see its date, surveyors, HCC category and benthic substrate composition.">
+                        <img src="{% static 'images/landing/screenshots/public-survey-details-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Survey details</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="preview-panel" role="tabpanel" id="preview-panel-researcher" aria-labelledby="preview-tab-researcher" hidden>
+            <figure class="preview-stage">
+                <a href="{% static 'images/landing/screenshots/researcher-dashboard.webp' %}" class="preview-open" data-preview-open aria-label="Enlarge screenshot: Dashboard overview">
+                    <img src="{% static 'images/landing/screenshots/researcher-dashboard.webp' %}" alt="Researcher dashboard with survey totals, a benthic substrate chart, and an HCC category overview" width="1600" height="1000" loading="lazy">
+                </a>
+                <figcaption aria-live="polite"><strong data-preview-title>Dashboard overview</strong> <span data-preview-caption>Start with a summary of every survey, or switch to only your own.</span></figcaption>
+            </figure>
+            <ul class="preview-thumbs" aria-label="Researcher screenshots">
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="true" data-full="{% static 'images/landing/screenshots/researcher-dashboard.webp' %}"
+                        data-alt="Researcher dashboard with survey totals, a benthic substrate chart, and an HCC category overview" data-caption="Start with a summary of every survey, or switch to only your own.">
+                        <img src="{% static 'images/landing/screenshots/researcher-dashboard-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Dashboard overview</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-upload.webp' %}"
+                        data-alt="Upload form with survey details and a map for choosing the survey location" data-caption="Record the site, date, surveyors and location before adding reef photos.">
+                        <img src="{% static 'images/landing/screenshots/researcher-upload-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Survey upload</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-map.webp' %}"
+                        data-alt="Map of survey sites in the Davao Gulf with a spatial summary beside it" data-caption="Find survey sites on the map, colored by HCC category.">
+                        <img src="{% static 'images/landing/screenshots/researcher-map-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Surveyed sites</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-results.webp' %}"
+                        data-alt="Bar chart comparing Hard Coral Cover at each survey site with category thresholds and the national average" data-caption="Compare Hard Coral Cover between sites against the national average.">
+                        <img src="{% static 'images/landing/screenshots/researcher-results-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Analysis results</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="preview-panel" role="tabpanel" id="preview-panel-admin" aria-labelledby="preview-tab-admin" hidden>
+            <figure class="preview-stage">
+                <a href="{% static 'images/landing/screenshots/admin-approvals.webp' %}" class="preview-open" data-preview-open aria-label="Enlarge screenshot: Researcher approvals">
+                    <img src="{% static 'images/landing/screenshots/admin-approvals.webp' %}" alt="Accept Researcher page listing pending registrations with Approve and Delete buttons" width="1600" height="1000" loading="lazy">
+                </a>
+                <figcaption aria-live="polite"><strong data-preview-title>Researcher approvals</strong> <span data-preview-caption>Review new registrations before anyone can use the research workspace.</span></figcaption>
+            </figure>
+            <ul class="preview-thumbs" aria-label="Administrator screenshots">
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="true" data-full="{% static 'images/landing/screenshots/admin-approvals.webp' %}"
+                        data-alt="Accept Researcher page listing pending registrations with Approve and Delete buttons" data-caption="Review new registrations before anyone can use the research workspace.">
+                        <img src="{% static 'images/landing/screenshots/admin-approvals-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Researcher approvals</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/admin-users.webp' %}"
+                        data-alt="Manage Users page listing accounts with their roles, status, and number of data repositories" data-caption="See every account with its role and status, and deactivate accounts when needed.">
+                        <img src="{% static 'images/landing/screenshots/admin-users-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>User management</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/admin-activity-logs.webp' %}"
+                        data-alt="Activity Logs page with filters and a table of recorded actions" data-caption="Trace approvals, uploads, trash actions and corrected results.">
+                        <img src="{% static 'images/landing/screenshots/admin-activity-logs-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Activity logs</span>
+                    </button>
+                </li>
+            </ul>
+        </div>
+
+        <dialog class="preview-dialog" aria-labelledby="preview-dialog-title">
+            <div class="preview-dialog-bar">
+                <p id="preview-dialog-title"></p>
+                <button type="button" class="preview-dialog-close">Close</button>
+            </div>
+            <div class="preview-dialog-scroll" tabindex="0" role="group" aria-label="Enlarged screenshot"><img alt=""></div>
+        </dialog>
+    </section>
+
     <hr>
 
     <section class="about-project-section" id="about-project" aria-label="About the Project">
@@ -318,5 +436,5 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="{% static 'js/landing_page.js' %}?v=2"></script>
+<script src="{% static 'js/landing_page.js' %}?v=3"></script>
 {% endblock %}
