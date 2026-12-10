@@ -1408,67 +1408,43 @@ html:has(.landing-hero) {
     gap: 1.2rem;
 }
 
+@media (max-width: 1024px) {
+    .features-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
 .feature-card {
-    position: relative;
-    padding: 1.3rem 1.2rem 1.15rem;
-    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1.4rem 1.3rem 1.1rem;
+    border-radius: 16px;
     border: 1px solid #d4e4e1;
-    background: linear-gradient(155deg, #ffffff 0%, #f8fbfb 100%);
+    background: #ffffff;
     box-shadow: 0 10px 20px rgba(19, 74, 91, 0.09);
-    overflow: hidden;
-    transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.feature-card::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 4px;
-}
-
-.feature-card-camera::before {
-    background: #2a8793;
-}
-
-.feature-card-mapping::before {
-    background: #3f94b1;
-}
-
-.feature-card-analytics::before {
-    background: #4a7aa6;
-}
-
-.feature-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 16px 28px rgba(19, 74, 91, 0.14);
 }
 
 .feature-icon-wrap {
-    width: 58px;
-    height: 58px;
+    width: 52px;
+    height: 52px;
     border-radius: 14px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: #e8f3f3;
-    border: 1px solid #d1e4e4;
-    margin-bottom: 0.7rem;
+    background: #1c5f6d;
+    color: #ffffff;
+    margin-bottom: 0.9rem;
 }
 
 .feature-icon {
-    width: 32px;
-    height: 32px;
-    object-fit: contain;
-}
-
-.feature-index {
-    font-size: 0.75rem;
-    letter-spacing: 0.12em;
-    color: #1c5f6d;
-    margin-bottom: 0.4rem;
-    font-weight: 700;
+    width: 28px;
+    height: 28px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
 }
 
 .feature-card h3 {
@@ -1476,12 +1452,34 @@ html:has(.landing-hero) {
     line-height: 1.2;
     color: #1c5f6d;
     margin-bottom: 0.45rem;
+    text-wrap: balance;
 }
 
 .feature-card p {
     color: #1c5f6d;
     font-size: 0.96rem;
     line-height: 1.52;
+    margin-bottom: 0.6rem;
+    text-wrap: pretty;
+}
+
+/* Links line up along the bottom of each row. */
+.feature-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: auto;
+    color: #14515f;
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+
+.feature-link:hover {
+    color: #2a8793;
+    text-decoration-thickness: 2px;
 }
 
 .workflow-section {
@@ -1670,6 +1668,43 @@ html:has(.landing-hero) {
     box-shadow: 0 8px 14px rgba(34, 101, 117, 0.2);
 }
 
+/* Reef photos before and after review */
+.photo-section {
+    margin: 4.4rem 0;
+}
+
+.photo-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.2rem;
+}
+
+.photo-pair figure {
+    margin: 0;
+}
+
+.photo-pair img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 12px;
+}
+
+.photo-pair figcaption {
+    margin-top: 0.6rem;
+    color: #2a5e6e;
+    font-weight: 600;
+    text-align: center;
+}
+
+.photo-result {
+    margin: 1.1rem 0 0;
+    color: #1c5f6d;
+    font-size: 1.1rem;
+    text-align: center;
+    text-wrap: balance;
+}
+
 /* Application screenshots */
 .preview-section {
     margin: 4.4rem 0 4.2rem;
@@ -1766,6 +1801,7 @@ html:has(.landing-hero) {
 
 .preview-thumbs {
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 0.9rem;
     margin: 0;
@@ -1774,7 +1810,7 @@ html:has(.landing-hero) {
 }
 
 .preview-thumbs li {
-    flex: 0 1 220px;
+    flex: 0 1 200px;
     min-width: 0;
 }
 
@@ -1805,6 +1841,7 @@ html:has(.landing-hero) {
     background: #deeff0;
 }
 
+.photo-section button:focus-visible,
 .preview-section button:focus-visible,
 .preview-dialog-scroll:focus-visible {
     outline: 3px solid #0d3f4c;
@@ -2276,7 +2313,16 @@ html:has(.landing-hero) {
     }
 
     /* Swipeable row, with the next screenshot peeking in. */
+    .photo-section {
+        margin: 3.4rem 0;
+    }
+
+    .photo-pair {
+        grid-template-columns: 1fr;
+    }
+
     .preview-thumbs {
+        flex-wrap: nowrap;
         justify-content: flex-start;
         padding: 6px 6px 0.8rem;
         overflow-x: auto;

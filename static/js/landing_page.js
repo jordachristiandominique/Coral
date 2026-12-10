@@ -9,10 +9,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }, { rootMargin: '-80px 0px 0px 0px' }).observe(hero);
     }
 
-    // Application screenshots: one tab per role, one large image per tab.
-    const previews = document.getElementById('previews');
-    if (previews) {
-        const tabs = Array.from(previews.querySelectorAll('[role="tab"]'));
+    // Click or arrow-key tabs. Returns the function that selects a given tab.
+    const setUpTabs = (section) => {
+        const tabs = Array.from(section.querySelectorAll('[role="tab"]'));
         const selectTab = (tab) => {
             tabs.forEach((other) => {
                 const selected = other === tab;
@@ -37,6 +36,32 @@ document.addEventListener('DOMContentLoaded', function () {
                 event.preventDefault();
                 selectTab(tabs[target]);
                 tabs[target].focus();
+            });
+        });
+
+        return selectTab;
+    };
+
+    // Reef photos: before and after review.
+    const reefPhotos = document.getElementById('reef-photos');
+    if (reefPhotos) {
+        setUpTabs(reefPhotos);
+    }
+
+    // Application screenshots: one tab per role, one large image per tab.
+    const previews = document.getElementById('previews');
+    if (previews) {
+        const selectTab = setUpTabs(previews);
+
+        // "See ..." links on the feature cards open the matching screenshot; the link itself scrolls here.
+        document.querySelectorAll('[data-preview-link]').forEach((link) => {
+            link.addEventListener('click', () => {
+                const thumb = document.getElementById(link.dataset.previewLink);
+                const panel = thumb && thumb.closest('.preview-panel');
+                if (panel) {
+                    selectTab(document.getElementById(panel.getAttribute('aria-labelledby')));
+                    thumb.click();
+                }
             });
         });
 
@@ -142,7 +167,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ).forEach((header) => addReveal(header, 'up'));
 
         // Card rows: left half from the left, right half from the right, a middle card rises.
-        document.querySelectorAll('.features-grid, .about-project-grid, .cta-banner, .biodiversity-grid').forEach((grid) => {
+        document.querySelectorAll('.about-project-grid, .cta-banner, .biodiversity-grid').forEach((grid) => {
             const cards = Array.from(grid.children);
             const middle = (cards.length - 1) / 2;
 
@@ -155,6 +180,11 @@ document.addEventListener('DOMContentLoaded', function () {
                 }
                 addReveal(card, direction, index * 0.1);
             });
+        });
+
+        // Feature cards sit in two rows of three, so each row rises left to right.
+        document.querySelectorAll('.features-grid > *').forEach((card, index) => {
+            addReveal(card, 'up', (index % 3) * 0.1);
         });
 
         // Timeline steps reveal one by one: left cards slide in from the left, right cards from the right.

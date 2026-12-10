@@ -77,52 +77,106 @@
     <hr>
 
     <!-- Features Section -->
-    <section class="features-section">
+    <section class="features-section" id="features" aria-labelledby="features-title">
         <div class="features-header">
-            <p class="features-kicker">Platform Capabilities</p>
-            <h2>Key Features Built for Coral Fieldwork</h2>
-            <p>
-                Organize underwater survey images, review AI-assisted results, and explore coral cover across
-                recorded survey locations.
-            </p>
+            <h2 id="features-title">What CoralSense Does</h2>
+            <p>Tools for recording reef surveys, reviewing coral detections and sharing coral cover results.</p>
         </div>
 
         <div class="features-grid">
-            <article class="feature-card feature-card-camera">
+            <article class="feature-card">
                 <div class="feature-icon-wrap">
-                    <img src="{% static 'icons/camera.png' %}" alt="Upload and analysis icon" class="feature-icon">
+                    <svg class="feature-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg>
                 </div>
-                <p class="feature-index">01</p>
-                <h3>Upload & Analyze</h3>
-                <p>
-                    Upload underwater images with survey details. Detect Hard Coral and Soft Coral, then review
-                    the quadrat, coral boxes, and representative markers before saving.
-                </p>
+                <h3>AI Coral Detection</h3>
+                <p>Finds Hard Coral and Soft Coral in reef photos. Researchers check and correct the results before saving.</p>
+                <a href="#previews" class="feature-link" data-preview-link="preview-researcher-review">See detection review</a>
             </article>
 
-            <article class="feature-card feature-card-mapping">
+            <article class="feature-card">
                 <div class="feature-icon-wrap">
-                    <img src="{% static 'icons/mapping.png' %}" alt="GIS mapping icon" class="feature-icon">
+                    <svg class="feature-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
                 </div>
-                <p class="feature-index">02</p>
-                <h3>GIS Mapping</h3>
-                <p>
-                    Locate recorded surveys on an interactive map using entered coordinates and view their HCC
-                    results and categories.
-                </p>
+                <h3>Hard Coral Cover Results</h3>
+                <p>Calculates Hard Coral Cover (HCC) for each site, assigns Category A–D and compares sites.</p>
+                <a href="#previews" class="feature-link" data-preview-link="preview-researcher-results">See analysis results</a>
             </article>
 
-            <article class="feature-card feature-card-analytics">
+            <article class="feature-card">
                 <div class="feature-icon-wrap">
-                    <img src="{% static 'icons/analytics.png' %}" alt="Analytics dashboard icon" class="feature-icon">
+                    <svg class="feature-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>
                 </div>
-                <p class="feature-index">03</p>
-                <h3>Analytics</h3>
-                <p>
-                    View HCC summaries and benthic substrate composition, explore saved surveys, and download
-                    Excel results for further analysis.
-                </p>
+                <h3>Survey Map</h3>
+                <p>Shows survey sites across the Davao Gulf, colored by HCC category.</p>
+                <a href="#previews" class="feature-link" data-preview-link="preview-researcher-map">See surveyed sites</a>
             </article>
+
+            <article class="feature-card">
+                <div class="feature-icon-wrap">
+                    <svg class="feature-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+                </div>
+                <h3>Survey Records and Sharing</h3>
+                <p>Organizes photos by site and transect, shares them with tagged researchers and exports results to Excel.</p>
+                <a href="#previews" class="feature-link" data-preview-link="preview-researcher-repositories">See data repositories</a>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon-wrap">
+                    <svg class="feature-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                </div>
+                <h3>Public Dashboard</h3>
+                <p>Lets anyone explore coral cover results and survey maps without an account.</p>
+                <a href="#previews" class="feature-link" data-preview-link="preview-public-dashboard">See public dashboard</a>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon-wrap">
+                    <svg class="feature-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <h3>Accounts and Activity Logs</h3>
+                <p>Administrators approve researchers and review recorded actions. Alerts notify users of important updates.</p>
+                <a href="#previews" class="feature-link" data-preview-link="preview-admin-activity-logs">See activity logs</a>
+            </article>
+        </div>
+    </section>
+
+    <section class="photo-section" id="reef-photos" aria-labelledby="photo-title">
+        <div class="preview-header">
+            <h2 id="photo-title">From Reef Photo to Coral Cover</h2>
+            <p>The orange frame is the survey area and the purple boxes are Hard Coral. Hard Coral Cover (HCC) is the
+                share of the ten markers that land on Hard Coral. Markers labeled OS are on other substrate.</p>
+        </div>
+
+        <div class="preview-tabs" role="tablist" aria-label="Reef photos">
+            <button type="button" class="preview-tab" role="tab" id="photo-tab-1" aria-controls="photo-panel-1" aria-selected="true">Photo 1</button>
+            <button type="button" class="preview-tab" role="tab" id="photo-tab-2" aria-controls="photo-panel-2" aria-selected="false" tabindex="-1">Photo 2</button>
+        </div>
+
+        <div class="photo-panel" role="tabpanel" id="photo-panel-1" aria-labelledby="photo-tab-1">
+            <div class="photo-pair">
+                <figure>
+                    <img src="{% static 'images/landing/reef-photo-1-original.webp' %}" alt="Reef seen from above, with a large branching coral near the top" width="814" height="608" loading="lazy">
+                    <figcaption>Original photo</figcaption>
+                </figure>
+                <figure>
+                    <img src="{% static 'images/landing/reef-photo-1-reviewed.webp' %}" alt="The same reef with Hard Coral boxed in purple, and 3 of 10 markers on Hard Coral" width="814" height="608" loading="lazy">
+                    <figcaption>After detection and expert review</figcaption>
+                </figure>
+            </div>
+            <p class="photo-result"><strong>3 of 10 markers are on Hard Coral</strong>, so this photo’s HCC is <strong>30%</strong>.</p>
+        </div>
+        <div class="photo-panel" role="tabpanel" id="photo-panel-2" aria-labelledby="photo-tab-2" hidden>
+            <div class="photo-pair">
+                <figure>
+                    <img src="{% static 'images/landing/reef-photo-2-original.webp' %}" alt="Reef seen from above, with a round brain coral and a large reef structure on the right" width="815" height="609" loading="lazy">
+                    <figcaption>Original photo</figcaption>
+                </figure>
+                <figure>
+                    <img src="{% static 'images/landing/reef-photo-2-reviewed.webp' %}" alt="The same reef with Hard Coral boxed in purple, and 1 of 10 markers on Hard Coral" width="815" height="609" loading="lazy">
+                    <figcaption>After detection and expert review</figcaption>
+                </figure>
+            </div>
+            <p class="photo-result"><strong>1 of 10 markers is on Hard Coral</strong>, so this photo’s HCC is <strong>10%</strong>.</p>
         </div>
     </section>
 
@@ -192,7 +246,7 @@
     <section class="preview-section" id="previews" aria-labelledby="preview-title">
         <div class="preview-header">
             <h2 id="preview-title">See CoralSense in Action</h2>
-            <p>Choose a role to see the pages it uses. Screenshots show sample data, not real survey results.</p>
+            <p>Choose a role to see the pages it uses. Survey records are sample data, and the reef photos are real.</p>
         </div>
 
         <div class="preview-tabs" role="tablist" aria-label="Screenshots by role">
@@ -210,14 +264,14 @@
             </figure>
             <ul class="preview-thumbs" aria-label="Public visitor screenshots">
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="true" data-full="{% static 'images/landing/screenshots/public-dashboard.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-public-dashboard" aria-pressed="true" data-full="{% static 'images/landing/screenshots/public-dashboard.webp' %}"
                         data-alt="Public dashboard with survey totals, average Hard Coral Cover, and a map of surveyed sites in the Davao Gulf" data-caption="See average Hard Coral Cover, survey areas and a map of surveyed sites without an account.">
                         <img src="{% static 'images/landing/screenshots/public-dashboard-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Public dashboard</span>
                     </button>
                 </li>
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/public-survey-details.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-public-survey-details" aria-pressed="false" data-full="{% static 'images/landing/screenshots/public-survey-details.webp' %}"
                         data-alt="Survey details window showing the area, date, Hard Coral Cover, category, and benthic substrate composition of a site" data-caption="Open any survey to see its date, surveyors, HCC category and benthic substrate composition.">
                         <img src="{% static 'images/landing/screenshots/public-survey-details-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Survey details</span>
@@ -235,28 +289,49 @@
             </figure>
             <ul class="preview-thumbs" aria-label="Researcher screenshots">
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="true" data-full="{% static 'images/landing/screenshots/researcher-dashboard.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-researcher-dashboard" aria-pressed="true" data-full="{% static 'images/landing/screenshots/researcher-dashboard.webp' %}"
                         data-alt="Researcher dashboard with survey totals, a benthic substrate chart, and an HCC category overview" data-caption="Start with a summary of every survey, or switch to only your own.">
                         <img src="{% static 'images/landing/screenshots/researcher-dashboard-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Dashboard overview</span>
                     </button>
                 </li>
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-upload.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-researcher-upload" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-upload.webp' %}"
                         data-alt="Upload form with survey details and a map for choosing the survey location" data-caption="Record the site, date, surveyors and location before adding reef photos.">
                         <img src="{% static 'images/landing/screenshots/researcher-upload-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Survey upload</span>
                     </button>
                 </li>
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-map.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-researcher-review" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-review.webp' %}"
+                        data-alt="Full-screen review of a reef photo with coral boxes, ten markers, and its Hard Coral Cover result" data-caption="Check the detected coral, quadrat and markers in full screen before saving.">
+                        <img src="{% static 'images/landing/screenshots/researcher-review-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Detection review</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" id="preview-researcher-correction" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-correction.webp' %}"
+                        data-alt="Full-screen review with a menu for changing a detected box to Hard Coral or Soft Coral, or deleting it" data-caption="Change a box between Hard Coral and Soft Coral, or delete a wrong detection.">
+                        <img src="{% static 'images/landing/screenshots/researcher-correction-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Detection correction</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" id="preview-researcher-repositories" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-repositories.webp' %}"
+                        data-alt="Data repositories page with a card for each survey site showing its date, surveyors, and Hard Coral Cover" data-caption="Find saved surveys, add transects, share with tagged researchers and download Excel results.">
+                        <img src="{% static 'images/landing/screenshots/researcher-repositories-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
+                        <span>Data repositories</span>
+                    </button>
+                </li>
+                <li>
+                    <button type="button" class="preview-thumb" id="preview-researcher-map" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-map.webp' %}"
                         data-alt="Map of survey sites in the Davao Gulf with a spatial summary beside it" data-caption="Find survey sites on the map, colored by HCC category.">
                         <img src="{% static 'images/landing/screenshots/researcher-map-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Surveyed sites</span>
                     </button>
                 </li>
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-results.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-researcher-results" aria-pressed="false" data-full="{% static 'images/landing/screenshots/researcher-results.webp' %}"
                         data-alt="Bar chart comparing Hard Coral Cover at each survey site with category thresholds and the national average" data-caption="Compare Hard Coral Cover between sites against the national average.">
                         <img src="{% static 'images/landing/screenshots/researcher-results-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Analysis results</span>
@@ -274,21 +349,21 @@
             </figure>
             <ul class="preview-thumbs" aria-label="Administrator screenshots">
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="true" data-full="{% static 'images/landing/screenshots/admin-approvals.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-admin-approvals" aria-pressed="true" data-full="{% static 'images/landing/screenshots/admin-approvals.webp' %}"
                         data-alt="Accept Researcher page listing pending registrations with Approve and Delete buttons" data-caption="Review new registrations before anyone can use the research workspace.">
                         <img src="{% static 'images/landing/screenshots/admin-approvals-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Researcher approvals</span>
                     </button>
                 </li>
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/admin-users.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-admin-users" aria-pressed="false" data-full="{% static 'images/landing/screenshots/admin-users.webp' %}"
                         data-alt="Manage Users page listing accounts with their roles, status, and number of data repositories" data-caption="See every account with its role and status, and deactivate accounts when needed.">
                         <img src="{% static 'images/landing/screenshots/admin-users-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>User management</span>
                     </button>
                 </li>
                 <li>
-                    <button type="button" class="preview-thumb" aria-pressed="false" data-full="{% static 'images/landing/screenshots/admin-activity-logs.webp' %}"
+                    <button type="button" class="preview-thumb" id="preview-admin-activity-logs" aria-pressed="false" data-full="{% static 'images/landing/screenshots/admin-activity-logs.webp' %}"
                         data-alt="Activity Logs page with filters and a table of recorded actions" data-caption="Trace approvals, uploads, trash actions and corrected results.">
                         <img src="{% static 'images/landing/screenshots/admin-activity-logs-thumb.webp' %}" alt="" width="400" height="250" loading="lazy">
                         <span>Activity logs</span>
@@ -436,5 +511,5 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="{% static 'js/landing_page.js' %}?v=3"></script>
+<script src="{% static 'js/landing_page.js' %}?v=5"></script>
 {% endblock %}
