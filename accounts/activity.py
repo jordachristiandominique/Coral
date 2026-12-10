@@ -39,6 +39,30 @@ def record_upload(actor, repository, transect, image_count, *, is_new):
     )
 
 
+def record_trash_action(actor, repository, action):
+    """Save the audit entry for a Trash action; record a permanent deletion before deleting the rows."""
+    owner = repository.user.get_full_name() or repository.user.username
+    name = f'{repository.name} (uploaded by {owner})'
+    if action == ActivityLog.Action.REPOSITORY_TRASHED:
+        description = f'{name} was moved to trash.'
+    elif action == ActivityLog.Action.REPOSITORY_RESTORED:
+        description = f'{name} was restored from trash.'
+    else:
+        transects, images = repository.transects.count(), repository.images.count()
+        description = (
+            f'{name} was permanently deleted with {transects} transect{"" if transects == 1 else "s"} '
+            f'and {images} image{"" if images == 1 else "s"}.'
+        )
+    return record_activity(
+        actor,
+        module=ActivityLog.Module.REPOSITORIES,
+        action=action,
+        target_type=ActivityLog.Target.REPOSITORY,
+        target_id=repository.pk,
+        description=description,
+    )
+
+
 def record_account_approval(actor, researcher):
     """Save the audit entry and recipient alert inside the caller's approval transaction."""
     name = researcher.get_full_name() or f'User #{researcher.pk}'

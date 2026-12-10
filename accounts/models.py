@@ -368,6 +368,9 @@ class ActivityLog(models.Model):
         ANALYSIS_CORRECTED = 'analysis_corrected', 'Saved analysis corrected'
         REPOSITORY_UPLOADED = 'repository_uploaded', 'Repository uploaded'
         TRANSECT_UPLOADED = 'transect_uploaded', 'Transect uploaded'
+        REPOSITORY_TRASHED = 'repository_trashed', 'Repository moved to trash'
+        REPOSITORY_RESTORED = 'repository_restored', 'Repository restored'
+        REPOSITORY_DELETED = 'repository_deleted', 'Repository permanently deleted'
 
     class Target(models.TextChoices):
         USER = 'user', 'User'
@@ -407,6 +410,9 @@ class Notification(models.Model):
         ('repository_shared', 'Repository shared'),
         ('transect_added', 'Transect added'),
         ('analysis_corrected', 'Saved analysis corrected'),
+        ('repository_trashed', 'Repository moved to trash'),
+        ('repository_restored', 'Repository restored'),
+        ('repository_deleted', 'Repository permanently deleted'),
     ]
 
     recipient = models.ForeignKey(

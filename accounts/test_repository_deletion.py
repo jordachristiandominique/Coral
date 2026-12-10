@@ -1,12 +1,13 @@
 import json
 import tempfile
 from datetime import date
+from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from .models import DataRepository, SurveyImage, Transect, User
+from .models import ActivityLog, DataRepository, Notification, SurveyImage, Transect, User
 
 
 class RepositoryDeletionTests(TestCase):
@@ -85,6 +86,58 @@ class RepositoryDeletionTests(TestCase):
         self.client.post(reverse('repository_trash_action', args=[self.repository.pk]), {'action': 'restore'})
         self.repository.refresh_from_db()
         self.assertIsNone(self.repository.trashed_at)
+
+    def test_trash_actions_are_logged_and_notify_participants_except_the_actor(self):
+        admin = User.objects.create_user(username='logging-admin', role='admin')
+        member = User.objects.create_user(username='logging-member', role='researcher')
+        inactive = User.objects.create_user(username='logging-inactive', role='researcher', is_active=False)
+        self.repository.surveyors.add(self.owner, member, inactive)
+        repository_id = self.repository.pk
+        detail = reverse('batch_detail', args=[repository_id])
+        action_url = reverse('repository_trash_action', args=[repository_id])
+        owner_text = 'Catagman Reef (uploaded by repository-owner)'
+        for actor, url, data, verb, description, message, links in (
+            (admin, self.url, {}, 'repository_trashed', f'{owner_text} was moved to trash.',
+             'Data repository moved to trash: Catagman Reef',
+             {self.owner.pk: reverse('repository_trash'), member.pk: ''}),
+            (admin, action_url, {'action': 'restore'}, 'repository_restored',
+             f'{owner_text} was restored from trash.',
+             'Data repository restored from trash: Catagman Reef', {self.owner.pk: detail, member.pk: detail}),
+            (self.owner, self.url, {}, None, None, None, None),
+            (self.owner, action_url, {'action': 'delete'}, 'repository_deleted',
+             f'{owner_text} was permanently deleted with 1 transect and 1 image.',
+             'Data repository permanently deleted: Catagman Reef', {member.pk: ''}),
+        ):
+            self.client.force_login(actor)
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+            if verb is None:
+                continue
+            with self.subTest(verb=verb):
+                event = ActivityLog.objects.get(action=verb)
+                self.assertEqual((event.actor_id, event.module, event.target_type, event.target_id, event.description),
+                                 (actor.pk, 'repositories', 'repository', repository_id, description))
+                notes = Notification.objects.filter(verb=verb)
+                self.assertEqual(dict(notes.values_list('recipient_id', 'url')), links)
+                self.assertEqual(set(notes.values_list('message', 'activity_id')), {(message, event.pk)})
+        self.assertEqual(ActivityLog.objects.count(), 4)
+        self.assertFalse(DataRepository.objects.filter(pk=repository_id).exists())
+
+    def test_denied_trash_actions_are_not_logged_and_unlogged_ones_roll_back(self):
+        outsider = User.objects.create_user(username='unlogged-outsider', role='researcher')
+        action_url = reverse('repository_trash_action', args=[self.repository.pk])
+        self.client.post(action_url, {'action': 'restore'})
+        self.client.force_login(outsider)
+        self.client.post(self.url)
+        self.assertFalse(ActivityLog.objects.exists())
+        self.client.force_login(self.owner)
+        failing = patch('accounts.activity.ActivityLog.objects.create', side_effect=RuntimeError('log failed'))
+        with failing, self.assertRaises(RuntimeError):
+            self.client.post(self.url)
+        self.assertTrue(DataRepository.objects.active().filter(pk=self.repository.pk).exists())
+        self.client.post(self.url)
+        with failing, self.assertRaises(RuntimeError):
+            self.client.post(action_url, {'action': 'delete'})
+        self.assertTrue(SurveyImage.objects.filter(pk=self.image.pk).exists())
 
     def test_delete_requires_post_and_csrf(self):
         self.assertEqual(self.client.get(self.url).status_code, 405)

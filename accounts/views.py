@@ -30,7 +30,7 @@ from django.db.models.functions import Lower, TruncMonth
 from django.db.models import Count, Avg
 from django.http import HttpResponse, JsonResponse
 from .forms import CustomUserCreationForm, LoginForm, CustomPasswordResetForm, CustomSetPasswordForm
-from .activity import can_view_activity_logs, record_account_approval, record_activity, record_upload
+from .activity import can_view_activity_logs, record_account_approval, record_activity, record_trash_action, record_upload
 from .forms import ActivityLogFilterForm, SurveyorTagsForm, surveyor_names_with_tags
 from .email_verification import (
     VERIFICATION_USER_SESSION_KEY, has_verified_registration_email, request_registration_verification,
@@ -906,6 +906,26 @@ def _notify_repository_participants(batch, recipient_ids, verb, message, *, acti
     ])
 
 
+def _log_trash_action(batch, actor, action):
+    """Record a Trash action and alert its participants, inside the caller's transaction."""
+    activity = record_trash_action(actor, batch, action)
+    trashed = action == ActivityLog.Action.REPOSITORY_TRASHED
+    restored = action == ActivityLog.Action.REPOSITORY_RESTORED
+    outcome = 'moved to trash' if trashed else 'restored from trash' if restored else 'permanently deleted'
+    detail_url = reverse('batch_detail', args=[batch.pk])
+    trash_url = reverse('repository_trash')
+    Notification.objects.bulk_create([
+        Notification(
+            recipient_id=recipient_id, verb=action, activity=activity,
+            message=f'Data repository {outcome}: {batch.name}',
+            # Link only to a page the recipient can open: tagged surveyors have no
+            # access to a trashed repository, and a deleted one has no page.
+            url=detail_url if restored else trash_url if trashed and recipient_id == batch.user_id else '',
+        )
+        for recipient_id in _repository_notification_recipient_ids(batch, actor)
+    ])
+
+
 @login_required(login_url='login')
 def manage_users(request):
     """Allow admin to view and manage active users."""
@@ -1367,6 +1387,7 @@ def batch_delete(request, batch_id):
         name = repository.name
         repository.trashed_at = timezone.now()
         repository.save(update_fields=['trashed_at'])
+        _log_trash_action(repository, request.user, ActivityLog.Action.REPOSITORY_TRASHED)
 
     messages.success(request, f'Data repository "{name}" moved to trash.')
     destination = 'all_batches' if request.user.is_admin() and request.POST.get('return_to') == 'all_batches' else 'batches'
@@ -1408,11 +1429,13 @@ def repository_trash_action(request, batch_id):
         if action == 'restore':
             repository.trashed_at = None
             repository.save(update_fields=['trashed_at'])
+            _log_trash_action(repository, request.user, ActivityLog.Action.REPOSITORY_RESTORED)
             messages.success(request, f'Data repository "{name}" restored.')
             return redirect('repository_trash')
 
         filenames = list(repository.images.values_list('image', flat=True).distinct())
         storage = SurveyImage._meta.get_field('image').storage
+        _log_trash_action(repository, request.user, ActivityLog.Action.REPOSITORY_DELETED)
         repository.delete()
 
         def delete_uploaded_files():
