@@ -1,9 +1,9 @@
 {% load static %}
 {# Header for public pages. home: landing page URL for section links, empty on the landing page itself. #}
 <header class="landing-header{% if solid %} is-solid{% endif %}" data-landing-header>
-    <div class="landing-header-inner">
+    <div class="landing-header-inner{% if user.is_authenticated %} is-signed-in{% endif %}">
         <a href="{% url 'landing_page' %}" class="landing-brand" aria-label="CoralSense home">
-            <img src="{% static 'images/logo.png' %}" alt="" width="40" height="40">
+            <img src="{% static 'images/logo-small.png' %}" alt="" width="40" height="40">
             <span>CoralSense</span>
         </a>
         <nav class="landing-nav" aria-label="Main">

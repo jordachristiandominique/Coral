@@ -27,7 +27,7 @@
 }
 
 main:has(.public-dashboard) {
-    padding-top: 0;
+    padding: 0;
 }
 
 .public-dashboard {

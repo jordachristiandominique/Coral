@@ -583,62 +583,41 @@ hr {
 footer {
     background: linear-gradient(145deg, #114d5f 0%, #1c6a74 100%);
     color: #f1fbfd;
-    padding: 2.1rem 0 1.3rem;
-    margin-top: 3rem;
+    padding: 2.4rem 0 1.3rem;
     border-top: 1px solid rgba(206, 234, 239, 0.2);
+}
+
+/* Short pages fill the window so the full footer sits at the bottom. */
+body:has(> footer:not(.footer-slim)) {
+    display: flex;
+    flex-direction: column;
+}
+
+body:has(> footer:not(.footer-slim)) > main {
+    flex: 1 0 auto;
+    min-height: 0;
 }
 
 .footer-shell {
     display: grid;
-    gap: 1.1rem;
-}
-
-.footer-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-}
-
-.footer-dnsc-logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 12px;
-    border: 1px solid rgba(227, 245, 248, 0.52);
-    background: rgba(255, 255, 255, 0.12);
-    padding: 4px;
-    object-fit: contain;
-}
-
-.footer-credit {
-    margin: 0;
-    font-size: 0.98rem;
-    font-weight: 600;
-    color: #eff9fb;
-}
-
-.footer-team {
-    margin: 0.1rem 0 0;
-    font-size: 0.9rem;
-    color: rgba(236, 250, 252, 0.92);
+    gap: 1.8rem;
 }
 
 .footer-grid {
     display: grid;
-    grid-template-columns: 1.4fr 1fr 1fr 1.3fr;
-    gap: 2rem;
+    grid-template-columns: 1.35fr 1fr 1fr 16.5rem;
+    gap: 2.2rem;
 }
 
+/* Also cancels the site-wide nav layout on the two link columns. */
 .footer-col {
     display: grid;
     align-content: start;
     gap: 0.7rem;
-}
-
-.footer-logo-text {
+    min-width: 0;
+    max-width: none;
     margin: 0;
-    font-size: 1.3rem;
-    font-weight: 800;
-    color: #ffffff;
+    padding: 0;
 }
 
 .footer-app-brand {
@@ -659,65 +638,112 @@ footer {
     object-fit: contain;
 }
 
-.footer-app-brand:focus-visible {
-    outline: 2px solid #a9dde3;
-    outline-offset: 5px;
-    border-radius: 4px;
+.footer-logo-text {
+    margin: 0;
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #ffffff;
+}
+
+.footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.footer-dnsc-logo {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: contain;
+}
+
+.footer-credit {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #eff9fb;
 }
 
 .footer-heading {
-    margin: 0 0 0.15rem;
-    font-size: 0.78rem;
+    margin: 0;
+    font-size: 1rem;
     font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #a9dde3;
+    line-height: 1.5;
+    color: #ffffff;
 }
 
 .footer-list {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    gap: 0.5rem;
     font-size: 0.9rem;
 }
 
-.footer-list a,
-.footer-note a {
-    color: #f1fbfd;
-    text-decoration: none;
+.footer-list a {
+    display: inline-block;
+    padding: 0.28rem 0;
 }
 
-.footer-list a:hover,
-.footer-note a:hover {
-    color: #a9dde3;
+footer a {
+    color: #f1fbfd;
+    text-underline-offset: 0.25em;
+}
+
+footer a:hover,
+footer a[aria-current="page"] {
+    color: #ffffff;
     text-decoration: underline;
 }
 
-.footer-list span {
-    color: rgba(236, 250, 252, 0.88);
+footer .footer-app-brand:hover {
+    text-decoration: none;
+}
+
+.footer-note a,
+.footer-slim-links a {
+    text-decoration: underline;
+}
+
+footer a:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+    border-radius: 4px;
+    transition: none;
+}
+
+.footer-account {
+    display: flex;
+    gap: 1.2rem;
 }
 
 .footer-note {
     margin: 0;
-    font-size: 0.86rem;
+    font-size: 0.875rem;
     line-height: 1.55;
-    color: rgba(236, 250, 252, 0.85);
+    color: rgba(241, 251, 253, 0.92);
+    text-wrap: pretty;
+}
+
+.footer-email {
     overflow-wrap: anywhere;
 }
 
+.footer-copy {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #f1fbfd;
+}
+
 .footer-bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 0.8rem;
+    display: grid;
+    gap: 0.5rem;
     padding-top: 1.1rem;
     border-top: 1px solid rgba(206, 234, 239, 0.2);
 }
 
 footer.footer-slim {
+    margin-top: 3rem;
     padding: 0.9rem 0;
 }
 
@@ -726,23 +752,71 @@ footer.footer-slim {
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.5rem 1.2rem;
+    gap: 0.5rem 1.6rem;
 }
 
-.footer-slim .footer-note {
-    font-size: 0.8rem;
+.footer-slim-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+}
+
+.footer-slim-links a {
+    display: inline-block;
+    padding: 0.2rem 0;
 }
 
 @media (max-width: 1024px) {
     .footer-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: 1fr 1fr 16.5rem;
+        gap: 1.8rem;
+    }
+
+    .footer-col-brand {
+        grid-column: 1 / -1;
     }
 }
 
-.footer-copy {
-    margin: 0;
-    font-size: 0.82rem;
-    color: rgba(234, 250, 252, 0.88);
+@media (max-width: 700px) {
+    .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 1.6rem 1.2rem;
+    }
+
+    .footer-col-contact {
+        grid-column: 1 / -1;
+    }
+
+    .footer-col {
+        gap: 0.45rem;
+    }
+
+    /* Finger-sized links */
+    .footer-list a,
+    .footer-slim-links a {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0;
+        line-height: 1.35;
+    }
+
+    .footer-email {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+    }
+
+    .footer-slim-links li:last-child {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 0.3rem;
+    }
 }
 
 /* ===== Modal ===== */
@@ -2365,6 +2439,17 @@ html:has(.landing-header) {
     background: rgba(28, 95, 109, 0.08);
 }
 
+@media (max-width: 900px) {
+    .landing-header-inner {
+        padding: 0 1.2rem;
+        gap: 1.2rem;
+    }
+
+    .landing-nav {
+        gap: 1.1rem;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
     .landing-slide,
@@ -2511,21 +2596,6 @@ html:has(.landing-header) {
         grid-template-columns: 1fr;
     }
 
-    .footer-brand {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .footer-grid {
-        grid-template-columns: 1fr;
-        gap: 1.5rem;
-    }
-
-    .footer-bottom {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
     .workflow-section {
         margin-top: 3.6rem;
     }
@@ -2649,6 +2719,11 @@ html:has(.landing-header) {
 
     .landing-header .landing-header-btn {
         padding: 0 0.85rem;
+    }
+
+    /* Logout and dashboard buttons need the room on the smallest phones. */
+    .is-signed-in .landing-brand span {
+        display: none;
     }
 
     .landing-map {

@@ -6,13 +6,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}CoralSense{% endblock %}</title>
-    <link rel="icon" type="image/png" href="{% static 'images/logo.png' %}">
+    <link rel="icon" type="image/png" href="{% static 'images/logo-small.png' %}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/custom.css' %}?v=16">
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}?v=17">
     {% block extra_css %}{% endblock %}
     <script>
         // Apply the saved sidebar-collapsed state before the body paints so the
@@ -43,76 +43,85 @@
     </main>
 
     <!-- Footer -->
+    {% with contact_email="jorda.christiandominique@dnsc.edu.ph" %}
+    {% url 'landing_page' as home %}
     {% if '/accounts/researcher/' in request.path %}
     <footer class="footer-slim">
         <div class="container footer-slim-row">
-            <p class="footer-copy">&copy; {% now "Y" %} CoralSense &middot; Davao del Norte State College</p>
+            <p class="footer-copy">&copy; {% now "Y" %} CoralSense, a DNSC capstone project. All rights reserved.</p>
+            <ul class="footer-slim-links">
+                <li><a href="{% url 'public_dashboard' %}">Public Dashboard</a></li>
+                <li><a href="{{ home }}#hcc-scale">HCC Scale</a></li>
+                <li>Contact: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>
+            </ul>
             <p class="footer-note">HCC results are AI-assisted estimates; validate with field data.</p>
         </div>
     </footer>
     {% else %}
+    {% url 'public_dashboard' as public_dashboard_url %}{% url 'login' as login_url %}{% url 'register' as register_url %}
     <footer>
         <div class="container footer-shell">
             <div class="footer-grid">
                 <div class="footer-col footer-col-brand">
-                    <a href="{% url 'landing_page' %}" class="footer-app-brand" aria-label="CoralSense home">
-                        <img src="{% static 'images/logo.png' %}" alt="" class="footer-app-logo" width="48" height="48">
+                    <a href="{{ home }}" class="footer-app-brand" aria-label="CoralSense home">
+                        <img src="{% static 'images/logo-small.png' %}" alt="" class="footer-app-logo" width="48" height="48">
                         <span class="footer-logo-text">CoralSense</span>
                     </a>
                     <p class="footer-note">AI-assisted coral reef monitoring for the Davao Gulf.</p>
                     <div class="footer-brand">
-                        <img src="{% static 'images/landing/dnsc-logo.png' %}" alt="DNSC logo" class="footer-dnsc-logo">
-                        <div>
-                            <p class="footer-credit">Davao del Norte State College (DNSC)</p>
-                            <p class="footer-team">Developed by Christian Jorda, Kyla Samson, Queenie Sumalinog</p>
-                        </div>
+                        <img src="{% static 'images/landing/dnsc-logo.png' %}" alt="" class="footer-dnsc-logo" width="36" height="36">
+                        <p class="footer-credit">Davao del Norte State College</p>
                     </div>
-                    <p class="footer-note">Contact: <a href="mailto:jorda.christiandominique@dnsc.edu.ph">jorda.christiandominique@dnsc.edu.ph</a></p>
+                    <p class="footer-note">Developed by Queenie Jill D. Sumalinog, Christian Dominique L. Jorda and Kyla M. Samson.</p>
                 </div>
 
-                <nav class="footer-col" aria-label="Footer navigation">
-                    <p class="footer-heading">Explore</p>
+                <nav class="footer-col" aria-labelledby="footer-explore">
+                    <h2 class="footer-heading" id="footer-explore">Explore</h2>
                     <ul class="footer-list">
-                        <li><a href="{% url 'landing_page' %}">Home</a></li>
-                        <li><a href="{% url 'landing_page' %}#how-it-works">How It Works</a></li>
-                        <li><a href="{% url 'landing_page' %}#about-project">About the Project</a></li>
-                        <li><a href="{% url 'landing_page' %}#hcc-scale">HCC Scale</a></li>
-                        <li><a href="{% url 'public_dashboard' %}">Public Dashboard</a></li>
-                        {% if user.is_authenticated %}
-                        <li><a href="{% url 'researcher_dashboard' %}">Researcher Dashboard</a></li>
-                        {% else %}
-                        <li><a href="{% url 'login' %}">Login</a></li>
-                        <li><a href="{% url 'register' %}">Register</a></li>
-                        {% endif %}
+                        <li><a href="{{ public_dashboard_url }}"{% if request.path == public_dashboard_url %} aria-current="page"{% endif %}>Public Dashboard</a></li>
+                        <li><a href="{{ home }}#how-it-works">How It Works</a></li>
+                        <li><a href="{{ home }}#demo">Watch the Demo</a></li>
+                        <li><a href="{{ home }}#previews">Screenshots</a></li>
+                        <li><a href="{{ home }}#hcc-scale">Hard Coral Cover (HCC) Scale</a></li>
                     </ul>
                 </nav>
 
-                <div class="footer-col">
-                    <p class="footer-heading">Research Basis</p>
+                <nav class="footer-col" aria-labelledby="footer-project">
+                    <h2 class="footer-heading" id="footer-project">Project</h2>
                     <ul class="footer-list">
+                        <li><a href="{{ home }}#about-project">About the Project</a></li>
+                        <li><a href="{{ home }}#team">Meet the Team</a></li>
                         <li><a href="https://doi.org/10.31398/tpjf/27.2.2020-0008" target="_blank"
-                                rel="noopener noreferrer">HCC scale: Licuanan (2020), Philippine Journal of Fisheries</a></li>
+                                rel="noopener noreferrer">HCC scale source: Licuanan (2020)</a></li>
                         <li><a href="https://sdgs.un.org/goals/goal14" target="_blank" rel="noopener noreferrer">UN SDG 14: Life Below Water</a></li>
-                        <li><span>Ten representative markers per image for reviewed HCC results</span></li>
                     </ul>
-                </div>
+                </nav>
 
-                <div class="footer-col">
-                    <p class="footer-heading">Data &amp; Privacy</p>
-                    <p class="footer-note">HCC results are AI-assisted estimates for research and monitoring. Validate
-                        critical conservation decisions with field surveys.</p>
-                    <p class="footer-note">Personal information is handled in accordance with the Data Privacy Act of
-                        2012 (RA 10173).</p>
-                    <p class="footer-note">Map tiles &copy; Esri &middot; Leaflet</p>
+                <div class="footer-col footer-col-contact">
+                    <h2 class="footer-heading">Contact</h2>
+                    <p class="footer-note">Questions, account approval, or data requests:</p>
+                    <p class="footer-note"><a href="mailto:{{ contact_email }}" class="footer-email">{{ contact_email }}</a></p>
+                    <ul class="footer-list footer-account" aria-label="Account">
+                        {% if user.is_authenticated %}
+                        <li><a href="{% url 'researcher_dashboard' %}">{% if user.is_pending %}Approval status{% else %}Go to dashboard{% endif %}</a></li>
+                        {% else %}
+                        <li><a href="{{ login_url }}"{% if request.path == login_url %} aria-current="page"{% endif %}>Login</a></li>
+                        <li><a href="{{ register_url }}"{% if request.path == register_url %} aria-current="page"{% endif %}>Register</a></li>
+                        {% endif %}
+                    </ul>
                 </div>
             </div>
 
             <div class="footer-bottom">
-                <p class="footer-copy">&copy; {% now "Y" %} CoralSense &middot; A DNSC capstone project</p>
+                <p class="footer-copy">&copy; {% now "Y" %} CoralSense, a DNSC capstone project. All rights reserved.</p>
+                <p class="footer-note">HCC results are AI-assisted estimates; validate critical conservation decisions with field surveys.
+                    Personal information is handled in accordance with the Data Privacy Act of 2012 (RA 10173).
+                    Map tiles &copy;&nbsp;Esri.</p>
             </div>
         </div>
     </footer>
     {% endif %}
+    {% endwith %}
 
     <!-- JavaScript -->
     <script src="{% static 'js/custom.js' %}?v=7"></script>
