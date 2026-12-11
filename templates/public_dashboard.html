@@ -6,15 +6,18 @@
 {% block extra_css %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-<link rel="stylesheet" href="{% static 'css/public_dashboard.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'css/public_dashboard.css' %}?v=7">
 {% endblock %}
+
+{% block site_header %}{% url 'landing_page' as home_url %}{% include 'partials/public_header.html' with home=home_url solid=True %}{% endblock %}
 
 {% block content %}
 <section class="public-dashboard" aria-label="Public coral cover dashboard">
     <div class="container">
         <header class="public-header">
-            <p class="features-kicker">Public Monitoring Portal</p>
-            <h1>Surveyed Sites Public Dashboard</h1>
+            <h1>Coral Cover in the Davao Gulf</h1>
+            <p class="public-intro">Hard Coral Cover (HCC) is the share of survey markers that land on hard coral.
+                <a href="#coverage-guide">How to read these results</a></p>
             <p>Latest survey date: {{ last_updated|date:"F d, Y"|default:"No surveys recorded" }}</p>
         </header>
 
@@ -24,8 +27,9 @@
                 <h3 id="stat-surveys">0</h3>
             </article>
             <article class="summary-card">
-                <p>Average HCC</p>
+                <p>Average Hard Coral Cover (HCC)</p>
                 <h3 id="stat-coverage">--</h3>
+                <small>Philippine national average: {{ national_hcc_average }}%</small>
             </article>
             <article class="summary-card">
                 <p>Survey Areas</p>
@@ -59,7 +63,13 @@
                 <button type="button" class="public-clear" id="clear-filters">Clear filters</button>
             </div>
 
-            <div id="public-survey-map" class="public-map" aria-label="Survey locations map"></div>
+            <div class="public-map-frame">
+                <div id="public-survey-map" class="public-map" aria-label="Survey locations map"></div>
+                <div id="public-map-empty" class="map-empty" hidden>
+                    <p></p>
+                    <button type="button" class="public-details-button" data-clear-filters>Clear filters</button>
+                </div>
+            </div>
             <p class="map-caption">Latest matching survey at each coordinate. Circle size represents HCC; color represents its category.
                 <span id="public-map-count" aria-live="polite"></span></p>
 
@@ -78,10 +88,10 @@
                 <div class="donut-wrap">
                     <div id="distribution-donut" class="donut" aria-hidden="true"></div>
                     <div class="donut-legend" aria-live="polite">
-                        <div><strong>Category A <em class="class-desc">HCC &gt;44%</em></strong><span id="legend-a">0 surveys</span></div>
-                        <div><strong>Category B <em class="class-desc">HCC &gt;33-44%</em></strong><span id="legend-b">0 surveys</span></div>
-                        <div><strong>Category C <em class="class-desc">HCC &gt;22-33%</em></strong><span id="legend-c">0 surveys</span></div>
-                        <div><strong>Category D <em class="class-desc">HCC 0-22%</em></strong><span id="legend-d">0 surveys</span></div>
+                        <div class="category-legend-item"><span class="legend-dot" style="background: var(--class-a);" aria-hidden="true"></span><strong>Category A <em class="class-desc">HCC &gt;44%</em></strong><span id="legend-a">0 surveys</span></div>
+                        <div class="category-legend-item"><span class="legend-dot" style="background: var(--class-b);" aria-hidden="true"></span><strong>Category B <em class="class-desc">HCC &gt;33-44%</em></strong><span id="legend-b">0 surveys</span></div>
+                        <div class="category-legend-item"><span class="legend-dot" style="background: var(--class-c);" aria-hidden="true"></span><strong>Category C <em class="class-desc">HCC &gt;22-33%</em></strong><span id="legend-c">0 surveys</span></div>
+                        <div class="category-legend-item"><span class="legend-dot" style="background: var(--class-d);" aria-hidden="true"></span><strong>Category D <em class="class-desc">HCC 0-22%</em></strong><span id="legend-d">0 surveys</span></div>
                     </div>
                 </div>
             </article>
@@ -102,7 +112,7 @@
                 <table class="findings-table">
                     <thead>
                         <tr>
-                            <th>Area</th>
+                            <th>Site</th>
                             <th>Survey By</th>
                             <th>Date</th>
                             <th>HCC</th>
@@ -116,7 +126,7 @@
             </div>
         </section>
 
-        <section class="edu-panel" aria-labelledby="coverage-guide-title">
+        <section class="edu-panel" id="coverage-guide" aria-labelledby="coverage-guide-title">
             <header class="edu-heading">
                 <p class="edu-kicker">Reading the survey</p>
                 <h2 id="coverage-guide-title">A guide to Hard Coral Cover</h2>
@@ -184,5 +194,5 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="{% static 'js/public_dashboard.js' %}?v=20261115map"></script>
+<script src="{% static 'js/public_dashboard.js' %}?v=20261211"></script>
 {% endblock %}

@@ -1123,6 +1123,12 @@ main:has(.landing-hero) {
     animation: landingHeaderIn 0.25s ease-out;
 }
 
+/* Public pages without a hero photo */
+.landing-header.is-solid {
+    position: sticky;
+    background: #114d5f;
+}
+
 @keyframes landingHeaderIn {
     from {
         transform: translateY(-100%);
@@ -1199,7 +1205,7 @@ main:has(.landing-hero) a:focus-visible {
     box-shadow: 0 0 0 7px #0d3f4c;
 }
 
-html:has(.landing-hero) {
+html:has(.landing-header) {
     scroll-padding-top: 5.5rem;
 }
 
@@ -1357,6 +1363,8 @@ html:has(.landing-hero) {
 }
 
 .landing-map {
+    /* Keeps Leaflet's buttons below the sticky header. */
+    isolation: isolate;
     width: 100%;
     height: 320px;
     border-radius: 16px;

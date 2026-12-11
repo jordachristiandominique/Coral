@@ -133,7 +133,7 @@ test('public map hides disabled surveys and fits bounds to visible markers, incl
         publicMarkers: new Map(),
         publicSurveyLocations: vm.runInContext('publicSurveyLocations', visualizationContext('public_dashboard.js')),
         document: {getElementById() { return null; }},
-        map: { fitBounds(value) { bounds.push(value); }, getSize() { return {y: 500}; } },
+        map: { fitBounds(value, options) { bounds.push(value); assert.equal(options.maxZoom, 10); }, getSize() { return {y: 500}; } },
         L: {
             circleMarker(coordinates) { return { coordinates, bindPopup() {} }; },
             latLngBounds: coordinates => coordinates,

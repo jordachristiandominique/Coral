@@ -86,6 +86,17 @@ class DashboardVisualizationTests(TestCase):
         self.assertEqual(response.context['rows'], [])
         self.assertEqual(response.context['monthly_stats'], [])
 
+    def test_public_dashboard_links_home_and_explains_hcc_before_the_results(self):
+        response = self.client.get(reverse('public_dashboard'))
+        home = reverse('landing_page')
+        self.assertContains(response, f'href="{home}" class="landing-brand"')
+        self.assertContains(response, f'href="{home}#how-it-works"')
+        self.assertContains(response, 'Philippine national average: 22.8%')
+        content = response.content.decode()
+        self.assertLess(content.index('Hard Coral Cover (HCC) is the share'), content.index('stat-coverage'))
+        # On the landing page itself the section links stay on the page.
+        self.assertContains(self.client.get(home), '<a href="#how-it-works">How It Works</a>', html=True)
+
     def test_public_map_payload_matches_researcher_hcc_and_exposes_only_public_summary(self):
         site = self.site('Reviewed reef', [[['Hard Coral'] * 10], [['Other Substrate'] * 10]])
         hidden = self.site('Map hidden', [])

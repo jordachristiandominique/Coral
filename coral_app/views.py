@@ -5,7 +5,7 @@ from django.http import JsonResponse
 
 from accounts.models import (
     DataRepository, compute_site_hcc, COVERAGE_CLASS_LABELS,
-    COVERAGE_CLASS_RANGES, COVERAGE_CLASS_DESCRIPTIONS,
+    COVERAGE_CLASS_RANGES, COVERAGE_CLASS_DESCRIPTIONS, NATIONAL_HCC_AVERAGE,
 )
 from accounts.visualization_data import composition_summary
 
@@ -72,6 +72,7 @@ def public_dashboard(request):
     context = {
         'dashboard_surveys': surveys,
         'last_updated': last_updated,
+        'national_hcc_average': NATIONAL_HCC_AVERAGE,
         'coverage_guide': [
             {'code': code, 'label': label, 'range': COVERAGE_CLASS_RANGES[code],
              'description': COVERAGE_CLASS_DESCRIPTIONS[code]}

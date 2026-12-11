@@ -50,12 +50,15 @@ const initializePublicDashboard = function () {
     const ecosystemLegend = document.getElementById('ecosystem-legend');
     const detailsDialog = document.getElementById('public-survey-details');
     const locationButton = document.getElementById('survey-details-map');
+    const mapEmpty = document.getElementById('public-map-empty');
     const publicMarkers = new Map();
+    // The whole gulf, used when no site matches the filters.
+    const GULF_VIEW = [[6.85, 125.65], 9];
     let detailSurvey = null;
 
     const map = window.L ? L.map('public-survey-map', {
         zoomControl: true, scrollWheelZoom: false
-    }).setView([6.85, 125.65], 10) : null;
+    }).setView(...GULF_VIEW) : null;
     const markerLayer = map ? L.layerGroup().addTo(map) : null;
     if (map) {
         const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
@@ -209,14 +212,19 @@ const initializePublicDashboard = function () {
 
             const popupHtml = 
                 '<div class="public-map-popup"><h3>' + escapeHtml(row.name || row.area) + '</h3>' +
-                '<dl><div><dt>Area</dt><dd>' + escapeHtml(row.area) + '</dd></div>' +
-                '<div><dt>Survey by</dt><dd>' + escapeHtml(formatSurveyorText(row.surveyors)) + '</dd></div>' +
+                '<dl><div class="popup-extra"><dt>Area</dt><dd>' + escapeHtml(row.area) + '</dd></div>' +
+                '<div class="popup-extra"><dt>Survey by</dt><dd>' + escapeHtml(formatSurveyorText(row.surveyors)) + '</dd></div>' +
                 '<div><dt>Date</dt><dd>' + escapeHtml(row.date) + '</dd></div>' +
-                '<div><dt>Transects</dt><dd>' + (Number(row.transectCount) || 0) + '</dd></div>' +
+                '<div class="popup-extra"><dt>Transects</dt><dd>' + (Number(row.transectCount) || 0) + '</dd></div>' +
                 '<div><dt>HCC</dt><dd>' + (coverageLabel === '--' ? 'No analysis available' : coverageLabel + '% · Category ' + escapeHtml(row.classCode)) +
-                '</dd></div></dl>' + buildClassDistributionHtml(row.classDistribution) + '</div>';
+                '</dd></div></dl><div class="popup-extra">' + buildClassDistributionHtml(row.classDistribution) + '</div>' +
+                '<button type="button" class="public-details-button popup-details">View details</button></div>';
 
-            marker.bindPopup(popupHtml, {maxWidth: 280, maxHeight: Math.max(160, map.getSize().y - 80)});
+            // Opens below the zoom and layer buttons, which would otherwise cover it on phones.
+            marker.surveyRow = row;
+            marker.bindPopup(popupHtml, {
+                maxWidth: 280, maxHeight: Math.max(160, map.getSize().y - 150), autoPanPaddingTopLeft: [10, 90]
+            });
 
             markerLayer.addLayer(marker);
             publicMarkers.set(row.id, marker);
@@ -228,7 +236,7 @@ const initializePublicDashboard = function () {
             const bounds = L.latLngBounds(mapped.map(function (item) {
                 return [item.lat, item.lng];
             }));
-            map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+            map.fitBounds(bounds, { padding: [40, 40], maxZoom: 10 });
         }
     }
 
@@ -380,7 +388,9 @@ const initializePublicDashboard = function () {
         findingsBody.innerHTML = '';
 
         if (!latest.length) {
-            findingsBody.innerHTML = '<tr><td colspan="7">No findings available for the selected filters.</td></tr>';
+            findingsBody.innerHTML = '<tr><td colspan="7" class="findings-empty">' + (surveys.length
+                ? 'No surveys match these filters. <button type="button" class="public-clear" data-clear-filters>Clear filters</button>'
+                : 'No surveys have been recorded yet.') + '</td></tr>';
             return;
         }
 
@@ -390,37 +400,63 @@ const initializePublicDashboard = function () {
             
             const miniBarsHtml = buildMiniBarsHtml(row.classDistribution);
             
-            tr.innerHTML = '<td>' + escapeHtml(row.area) + '</td>' +
-                '<td class="surveyors-cell">' + formatSurveyorChips(row.surveyors) + '</td>' +
+            tr.innerHTML = '<td class="site-cell"><strong>' + escapeHtml(row.name || row.area) + '</strong><span>' + escapeHtml(row.area) + '</span></td>' +
+                '<td><div class="surveyors-list">' + formatSurveyorChips(row.surveyors) + '</div></td>' +
                 '<td>' + row.date + '</td>' +
                 '<td>' + coverageLabel + (coverageLabel === '--' ? '' : '%') + '</td>' +
                 '<td><span class="class-badge class-' + row.classCode.toLowerCase() + '">Category ' + row.classCode + '</span></td>' +
                 '<td>' + miniBarsHtml + '</td>' +
-                '<td><button class="public-details-button" type="button" aria-haspopup="dialog">View details <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></td>';
+                '<td><button class="public-details-button" type="button" aria-haspopup="dialog" aria-label="View details of ' + escapeHtml(row.name || row.area) + '">View details <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></td>';
 
-            tr.querySelector('button').addEventListener('click', function () {
-                detailSurvey = row;
-                document.getElementById('survey-details-title').textContent = row.name || row.area;
-                document.getElementById('survey-details-area').textContent = row.area;
-                document.getElementById('survey-details-date').textContent = row.date;
-                document.getElementById('survey-details-surveyors').textContent = formatSurveyorText(row.surveyors);
-                document.getElementById('survey-details-transects').textContent = row.transectCount ?? 0;
-                document.getElementById('survey-details-hcc').textContent = coverageLabel + '%';
-                const badge = document.getElementById('survey-details-category');
-                badge.textContent = 'Category ' + row.classCode;
-                badge.className = 'class-badge class-' + row.classCode.toLowerCase();
-                document.getElementById('survey-details-composition').innerHTML = buildClassDistributionHtml(row.classDistribution);
-                locationButton.hidden = !map || !currentMapLocation(row);
-                detailsDialog.showModal();
-            });
+            tr.querySelector('button').addEventListener('click', () => openDetails(row));
 
             findingsBody.appendChild(tr);
         });
     }
 
+    function openDetails(row) {
+        detailSurvey = row;
+        const coverageLabel = formatCoverage(row.coverage);
+        const analyzed = coverageLabel !== '--';
+        document.getElementById('survey-details-title').textContent = row.name || row.area;
+        document.getElementById('survey-details-area').textContent = row.area;
+        document.getElementById('survey-details-date').textContent = row.date;
+        document.getElementById('survey-details-surveyors').textContent = formatSurveyorText(row.surveyors);
+        document.getElementById('survey-details-transects').textContent = row.transectCount ?? 0;
+        document.getElementById('survey-details-hcc').textContent = analyzed ? coverageLabel + '%' : 'No analysis available';
+        const badge = document.getElementById('survey-details-category');
+        badge.hidden = !analyzed;
+        badge.textContent = analyzed ? 'Category ' + row.classCode : '';
+        badge.className = 'class-badge' + (analyzed ? ' class-' + row.classCode.toLowerCase() : '');
+        document.getElementById('survey-details-composition').innerHTML = buildClassDistributionHtml(row.classDistribution);
+        locationButton.hidden = !map || !currentMapLocation(row);
+        detailsDialog.showModal();
+    }
+
+    // Covers the map with an explanation instead of leaving it zoomed in on open water.
+    function renderMapEmpty(mapped, filtered) {
+        mapEmpty.hidden = !map || mapped.length > 0;
+        if (mapEmpty.hidden) return;
+        map.setView(...GULF_VIEW, {animate: false});
+        let message = 'No surveys match these filters.';
+        if (!surveys.length) message = 'No surveys have been recorded yet.';
+        else if (filtered.length) message = 'These surveys are not on the map. See Recent Findings below.';
+        mapEmpty.querySelector('p').textContent = message;
+        mapEmpty.querySelector('button').hidden = !surveys.length;
+    }
+
+    function clearFilters() {
+        classFilter.value = 'ALL';
+        startDateInput.value = '';
+        endDateInput.value = '';
+        renderAll();
+    }
+
     function renderAll() {
         const filtered = applyFilters();
-        renderMarkers(mapLocations());
+        const mapped = mapLocations();
+        renderMarkers(mapped);
+        renderMapEmpty(mapped, filtered);
         renderSummary(filtered);
         renderDonut(filtered);
         renderEcosystemDonut(filtered);
@@ -431,12 +467,19 @@ const initializePublicDashboard = function () {
         el.addEventListener('change', renderAll);
     });
 
-    document.getElementById('clear-filters').addEventListener('click', function () {
-        classFilter.value = 'ALL';
-        startDateInput.value = '';
-        endDateInput.value = '';
-        renderAll();
+    document.getElementById('clear-filters').addEventListener('click', clearFilters);
+    // Clear buttons inside the "no surveys match" messages disappear once used, so focus moves to the filters.
+    document.querySelector('.public-dashboard').addEventListener('click', event => {
+        if (!event.target.closest('[data-clear-filters]')) return;
+        clearFilters();
+        classFilter.focus();
     });
+    if (map) {
+        map.on('popupopen', ({popup}) => {
+            const button = popup.getElement().querySelector('.popup-details');
+            if (button) button.onclick = () => openDetails(popup._source.surveyRow);
+        });
+    }
     document.getElementById('close-survey-details').addEventListener('click', () => detailsDialog.close());
     detailsDialog.addEventListener('click', event => {
         const rect = detailsDialog.getBoundingClientRect();
@@ -449,7 +492,8 @@ const initializePublicDashboard = function () {
         detailsDialog.close();
         document.getElementById('public-survey-map').scrollIntoView({block: 'center'});
         if (!map.hasLayer(markerLayer)) map.addLayer(markerLayer);
-        map.setView([current.lat, current.lng], 15);
+        // Close enough to find the site, wide enough to keep the coastline in view.
+        map.setView([current.lat, current.lng], 10, {animate: false});
         publicMarkers.get(current.id)?.openPopup();
     });
 

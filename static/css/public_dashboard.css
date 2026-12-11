@@ -26,6 +26,10 @@
     --public-radius: 16px;
 }
 
+main:has(.public-dashboard) {
+    padding-top: 0;
+}
+
 .public-dashboard {
     padding: 2rem 0 3.5rem;
     background:
@@ -55,17 +59,24 @@
     pointer-events: none;
 }
 
-.public-header .features-kicker {
-    display: inline-block;
-    margin: 0 0 0.6rem;
-    padding: 0.3rem 0.7rem;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.16);
-    color: #e8f7fb;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+.public-header .public-intro {
+    position: relative;
+    z-index: 1;
+    max-width: 70ch;
+    color: #f2fbfb;
+    font-size: 1.05rem;
+}
+
+.public-header a {
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+}
+
+.public-header a:focus-visible {
+    outline-color: #ffffff;
 }
 
 .public-header h1 {
@@ -140,6 +151,13 @@
     font-variant-numeric: tabular-nums;
 }
 
+.summary-card small {
+    display: block;
+    margin-top: 0.55rem;
+    color: #4c6975;
+    font-size: 0.8rem;
+}
+
 .map-panel {
     margin-top: 1.2rem;
     background: var(--public-surface);
@@ -206,7 +224,45 @@
     background: #ffffff;
 }
 
+.public-map-frame {
+    position: relative;
+}
+
+.map-empty {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    padding: 1rem;
+    border-radius: 16px;
+    background: rgba(9, 34, 42, 0.72);
+    color: #ffffff;
+    font-weight: 600;
+    text-align: center;
+}
+
+.map-empty p {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.map-empty .public-details-button {
+    border-color: #ffffff;
+    background: #ffffff;
+    color: #1c5f6d;
+}
+
+.map-empty .public-details-button:hover {
+    background: #d9eff0;
+}
+
 .public-map {
+    /* Keeps Leaflet's buttons below the sticky header. */
+    isolation: isolate;
     height: min(64vh, 560px);
     border-radius: 16px;
     overflow: hidden;
@@ -401,6 +457,18 @@
     font-size: 0.9rem;
 }
 
+/* Dot beside its category, count at the end */
+.donut-legend .category-legend-item {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+    gap: 0.6rem;
+}
+
+.category-legend-item .legend-dot {
+    width: 12px;
+    height: 12px;
+}
+
 /* plain-language description sitting under each class name */
 .class-desc {
     display: block;
@@ -474,7 +542,21 @@
     font-variant-numeric: tabular-nums;
 }
 
-.surveyors-cell {
+.site-cell strong,
+.site-cell span {
+    display: block;
+}
+
+.site-cell span {
+    color: #4c6975;
+    font-size: 0.8rem;
+}
+
+.findings-empty .public-clear {
+    margin-left: 0.6rem;
+}
+
+.surveyors-list {
     display: flex;
     flex-wrap: wrap;
     gap: 0.35rem;
@@ -662,6 +744,7 @@
 .map-caption span { display: block; font-weight: 600; }
 .public-map-popup { color: #204957; min-width: 180px; }
 .public-map-popup h3 { margin: 0 0 0.8rem; color: #1c5f6d; font-size: 1rem; }
+.public-dashboard .popup-details { display: none; width: 100%; margin-top: 0.8rem; min-height: 44px; }
 .public-map-popup dl { margin: 0; display: grid; gap: 0.4rem; }
 .public-map-popup dl > div { display: grid; grid-template-columns: 70px minmax(0,1fr); gap: 0.5rem; }
 .public-map-popup dt { color: #5d7d8b; font-weight: 600; }
@@ -778,5 +861,18 @@
 
     .public-map {
         height: 360px;
+    }
+
+    /* A short popup that fits the small map; View details opens the rest. */
+    .public-map-popup .popup-extra {
+        display: none;
+    }
+
+    .public-dashboard .popup-details {
+        display: inline-flex;
+    }
+
+    .public-map-popup dl > div {
+        grid-template-columns: 44px minmax(0, 1fr);
     }
 }

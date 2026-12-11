@@ -1,0 +1,25 @@
+{% load static %}
+{# Header for public pages. home: landing page URL for section links, empty on the landing page itself. #}
+<header class="landing-header{% if solid %} is-solid{% endif %}" data-landing-header>
+    <div class="landing-header-inner">
+        <a href="{% url 'landing_page' %}" class="landing-brand" aria-label="CoralSense home">
+            <img src="{% static 'images/logo.png' %}" alt="" width="40" height="40">
+            <span>CoralSense</span>
+        </a>
+        <nav class="landing-nav" aria-label="Main">
+            <a href="{{ home }}#how-it-works">How It Works</a>
+            <a href="{{ home }}#previews">Screenshots</a>
+            <a href="{{ home }}#hcc-scale">HCC Scale</a>
+            <a href="{{ home }}#about-project">About</a>
+        </nav>
+        <div class="landing-header-auth">
+            {% if user.is_authenticated %}
+            <a href="{% url 'logout' %}" class="landing-header-link">Logout</a>
+            <a href="{% url 'researcher_dashboard' %}" class="landing-header-btn">{% if user.is_pending %}Approval status{% else %}Go to dashboard{% endif %}</a>
+            {% else %}
+            <a href="{% url 'login' %}" class="landing-header-link">Login</a>
+            <a href="{% url 'register' %}" class="landing-header-btn">Register</a>
+            {% endif %}
+        </div>
+    </div>
+</header>
