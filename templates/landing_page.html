@@ -25,6 +25,7 @@
             <a href="{% url 'register' %}" class="btn landing-hero-cta landing-hero-cta-secondary">Request Access</a>
             {% endif %}
         </div>
+        <a href="#demo" class="landing-hero-demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Watch the demo</a>
         {% if not user.is_authenticated %}
         <p class="landing-hero-note">Researcher accounts need administrator approval.</p>
         {% endif %}
@@ -217,6 +218,21 @@
                 <div class="workflow-spacer" aria-hidden="true"></div>
             </article>
         </div>
+    </section>
+
+    <section class="demo-section" id="demo" aria-labelledby="demo-title">
+        <div class="preview-header">
+            <h2 id="demo-title">Watch the Demo</h2>
+            <p>See how CoralSense works in a three-minute video.</p>
+        </div>
+        {# Links to YouTube; landing_page.js plays the video here instead when clicked. #}
+        <div class="demo-frame">
+            <a href="https://www.youtube.com/watch?v=6uWPjPxPoho" target="_blank" rel="noopener" class="demo-play" data-demo-video="6uWPjPxPoho" aria-label="Play the CoralSense demo video">
+                <img src="https://i.ytimg.com/vi/6uWPjPxPoho/maxresdefault.jpg" alt="" width="1280" height="720" loading="lazy">
+                <span class="demo-play-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>
+            </a>
+        </div>
+        <p class="demo-link"><a href="https://www.youtube.com/watch?v=6uWPjPxPoho" target="_blank" rel="noopener">Watch on YouTube</a></p>
     </section>
 
     <section class="preview-section" id="previews" aria-labelledby="preview-title">
@@ -487,5 +503,5 @@
 {% block extra_js %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-<script src="{% static 'js/landing_page.js' %}?v=5"></script>
+<script src="{% static 'js/landing_page.js' %}?v=6"></script>
 {% endblock %}

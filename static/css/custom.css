@@ -1302,6 +1302,28 @@ html:has(.landing-header) {
     box-shadow: none;
 }
 
+.landing-hero-demo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 44px;
+    margin-top: 0.7rem;
+    color: #ffffff;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+}
+
+.landing-hero-demo:hover {
+    color: #d9eff0;
+}
+
+.landing-hero-demo svg {
+    width: 22px;
+    height: 22px;
+    fill: currentColor;
+}
+
 .landing-hero-note {
     margin-top: 0.75rem;
     font-size: 0.9rem;
@@ -1711,6 +1733,81 @@ html:has(.landing-header) {
     font-size: 1.1rem;
     text-align: center;
     text-wrap: balance;
+}
+
+/* Demo video */
+.demo-section {
+    margin: 4.4rem 0;
+}
+
+.demo-frame {
+    max-width: 860px;
+    aspect-ratio: 16 / 9;
+    margin: 0 auto;
+}
+
+.demo-play,
+.demo-frame iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 1px solid #c0dcde;
+    border-radius: 12px;
+    background: #0d3f4c;
+    box-shadow: 0 16px 34px rgba(19, 74, 91, 0.14);
+}
+
+.demo-play {
+    position: relative;
+    overflow: hidden;
+}
+
+.demo-play img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.demo-play-icon {
+    position: absolute;
+    /* Low enough to leave the title on the video's cover readable */
+    bottom: 10%;
+    left: 50%;
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: #1c5f6d;
+    transition: background-color 0.2s ease;
+}
+
+.demo-play:hover .demo-play-icon {
+    background: #0d3f4c;
+}
+
+.demo-play-icon svg {
+    width: 40px;
+    height: 40px;
+    fill: #ffffff;
+}
+
+.demo-link {
+    margin: 0.6rem 0 0;
+    text-align: center;
+}
+
+.demo-link a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #1c5f6d;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
 }
 
 /* Application screenshots */
@@ -2314,6 +2411,16 @@ html:has(.landing-header) {
 
     .preview-section {
         margin-top: 3.4rem;
+    }
+
+    .demo-section {
+        margin: 3.4rem 0;
+    }
+
+    .demo-play-icon {
+        bottom: 3%;
+        width: 44px;
+        height: 44px;
     }
 
     .preview-tab {

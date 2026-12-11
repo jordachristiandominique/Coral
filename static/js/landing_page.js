@@ -48,6 +48,27 @@ document.addEventListener('DOMContentLoaded', function () {
         setUpTabs(reefPhotos);
     }
 
+    // Demo video: YouTube loads only once the visitor asks to play it.
+    const demoVideo = document.querySelector('[data-demo-video]');
+    if (demoVideo) {
+        demoVideo.addEventListener('click', (event) => {
+            // Modified clicks follow the link to YouTube.
+            if (event.ctrlKey || event.metaKey || event.shiftKey) {
+                return;
+            }
+            event.preventDefault();
+            const player = document.createElement('iframe');
+            player.src = `https://www.youtube-nocookie.com/embed/${demoVideo.dataset.demoVideo}?autoplay=1&rel=0`;
+            player.title = 'CoralSense demo video';
+            player.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+            player.allowFullscreen = true;
+            // YouTube refuses to play (Error 153) under Django's default same-origin referrer policy.
+            player.referrerPolicy = 'strict-origin-when-cross-origin';
+            demoVideo.replaceWith(player);
+            player.focus();
+        });
+    }
+
     // Application screenshots: one tab per role, one large image per tab.
     const previews = document.getElementById('previews');
     if (previews) {
