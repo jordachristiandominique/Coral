@@ -25,7 +25,8 @@ def landing_page(request):
 
 def public_dashboard(request):
     """Render the public dashboard page."""
-    batches = (DataRepository.objects.active().select_related('user')
+    # "Hide from map" keeps a survey off the whole public page, not only its map.
+    batches = (DataRepository.objects.active().filter(is_map_visible=True).select_related('user')
                .annotate(transect_count=Count('transects'))
                .prefetch_related('images', 'transects__images')
                .order_by('-survey_date', '-created_at', '-pk'))
@@ -56,7 +57,6 @@ def public_dashboard(request):
             'name': batch.name,
             'createdAt': batch.created_at.isoformat(),
             'transectCount': batch.transect_count,
-            'mapVisible': batch.is_map_visible,
             'area': batch.area_name,
             'surveyors': batch.surveyor_names or 'Not set',
             'lat': float(batch.latitude) if batch.latitude is not None else None,

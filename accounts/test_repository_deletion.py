@@ -220,11 +220,11 @@ class RepositoryDeletionTests(TestCase):
         self.assertContains(hidden_page, 'class="action-outline action-map" disabled')
         self.assertNotContains(hidden_page, map_link)
         public_rows = self.client.get(reverse('public_dashboard')).context['dashboard_surveys']
-        self.assertEqual(len(public_rows), 1)
-        self.assertFalse(public_rows[0]['mapVisible'])
+        self.assertEqual(public_rows, [])
         self.assertEqual(self.client.get(reverse('researcher_dashboard')).context['total_surveys'], 1)
         self.assertEqual(self.client.get(reverse('analysis_results')).context['total_batches'], 1)
         self.client.post(url, {'is_map_visible': 'true'})
+        self.assertEqual(len(self.client.get(reverse('public_dashboard')).context['dashboard_surveys']), 1)
         self.assertEqual(self.client.get(reverse('map_view')).context['total_batches'], 1)
         self.assertContains(self.client.get(reverse('batches')), 'Hide from map')
         self.assertContains(self.client.get(reverse('batches')), map_link)

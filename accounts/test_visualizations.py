@@ -114,7 +114,8 @@ class DashboardVisualizationTests(TestCase):
         self.assertEqual(record['transectCount'], 2)
         self.assertEqual(record['createdAt'], feature['properties']['createdAt'])
         self.assertEqual(record['name'], site.name)
-        self.assertFalse(next(row for row in public.context['dashboard_surveys'] if row['id'] == hidden.pk)['mapVisible'])
+        self.assertNotIn(hidden.pk, [row['id'] for row in public.context['dashboard_surveys']])
+        self.assertNotContains(public, hidden.name)
         self.assertNotContains(public, 'batch_images/chart.png')
         self.assertNotContains(public, 'window.alert')
         self.assertEqual([row['description'] for row in public.context['coverage_guide']],

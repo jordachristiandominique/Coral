@@ -646,8 +646,8 @@ undo and hides while results are pending. The review UI suppresses the
 The public dashboard map (`static/js/public_dashboard.js`) uses the researcher
 map's satellite/ocean/street layers, HCC colors and proportional marker sizes.
 It selects the latest survey per coordinate within the date range (Surveyed Sites
-also applies search first), breaking same-date ties by creation time then ID, and
-excludes map-hidden surveys from markers and bounds. The HCC category filter then
+also applies search first), breaking same-date ties by creation time then ID.
+Map-hidden surveys are excluded on the server. The HCC category filter then
 applies to that latest survey, so an older survey never replaces a location's
 newer result; both maps share this order and larger circles are drawn beneath
 smaller ones. Missing analysis uses a neutral marker. Public summaries,
@@ -670,9 +670,9 @@ Repository action menus include Hide from map or Show on map, backed by the
 repositories default to visible. A CSRF-protected POST to `batch_map_visibility`
 sets an explicit boolean for an active repository owned by the user or managed by
 an administrator. Repeated submissions preserve the requested state. Surveyed
-Sites filters hidden repositories server-side. Public dashboard payloads carry
-`mapVisible`, which filters markers and map bounds while retaining survey data
-for dashboard statistics. Trash/restore preserves the visibility setting.
+Sites and the public dashboard filter hidden repositories server-side, so a hidden
+site is absent from the public map, summaries, charts, Recent Findings and payload.
+It still counts in signed-in dashboard statistics. Trash/restore preserves the visibility setting.
 Both repository lists render a disabled Map button when the repository is hidden.
 Showing it on the map restores its link to `map_view?site=<repository ID>`.
 
