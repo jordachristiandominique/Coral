@@ -1735,6 +1735,55 @@ html:has(.landing-header) {
     text-wrap: balance;
 }
 
+/* Development team */
+.team-section {
+    margin: 4.4rem 0;
+}
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+}
+
+.team-member {
+    text-align: center;
+}
+
+.team-member img {
+    display: block;
+    width: 100%;
+    max-width: 280px;
+    height: auto;
+    margin: 0 auto 1.1rem;
+    border-radius: 12px;
+}
+
+.team-member h3 {
+    margin: 0 0 0.2rem;
+    color: #1c5f6d;
+    font-size: 1.15rem;
+    line-height: 1.3;
+    text-wrap: balance;
+}
+
+.team-member p {
+    max-width: 36ch;
+    margin: 0 auto;
+    color: #2a5e6e;
+    text-wrap: pretty;
+}
+
+.team-member .team-role {
+    margin-bottom: 0.6rem;
+    color: #1c5f6d;
+    font-weight: 600;
+}
+
 /* Demo video */
 .demo-section {
     margin: 4.4rem 0;
@@ -2413,8 +2462,14 @@ html:has(.landing-header) {
         margin-top: 3.4rem;
     }
 
-    .demo-section {
+    .demo-section,
+    .team-section {
         margin: 3.4rem 0;
+    }
+
+    .team-grid {
+        grid-template-columns: 1fr;
+        gap: 2.6rem;
     }
 
     .demo-play-icon {
