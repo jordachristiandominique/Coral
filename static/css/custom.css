@@ -1938,6 +1938,64 @@ html:has(.landing-header) {
     margin: 4.4rem 0 4.2rem;
 }
 
+.manual-section {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 32rem);
+    justify-content: center;
+    align-items: center;
+    gap: 2.6rem;
+    margin: 4.4rem 0;
+}
+
+.manual-cover {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #c0dcde;
+    border-radius: 6px;
+    box-shadow: 0 16px 34px rgba(19, 74, 91, 0.14);
+}
+
+.manual-section h2 {
+    margin-bottom: 0.6rem;
+    font-size: clamp(1.5rem, 2.8vw, 2.15rem);
+    line-height: 1.2;
+    color: #1c5f6d;
+}
+
+.manual-section p {
+    margin: 0;
+    color: #1c5f6d;
+}
+
+.manual-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin: 1.3rem 0 0.8rem;
+}
+
+.manual-section .manual-meta {
+    font-size: 0.9rem;
+}
+
+@media (max-width: 640px) {
+    .manual-section {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.6rem;
+        text-align: center;
+    }
+
+    .manual-cover {
+        max-width: 160px;
+        margin: 0 auto;
+    }
+
+    .manual-actions {
+        justify-content: center;
+    }
+}
+
 .preview-header {
     max-width: 760px;
     margin: 0 auto 1.6rem;

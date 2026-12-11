@@ -1,6 +1,8 @@
 from datetime import date
 import json
 
+from django.contrib.staticfiles import finders
+from django.templatetags.static import static
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
@@ -96,6 +98,11 @@ class DashboardVisualizationTests(TestCase):
         self.assertLess(content.index('Hard Coral Cover (HCC) is the share'), content.index('stat-coverage'))
         # On the landing page itself the section links stay on the page.
         self.assertContains(self.client.get(home), '<a href="#how-it-works">How It Works</a>', html=True)
+
+    def test_landing_page_offers_the_user_manual(self):
+        path = 'docs/CoralSense-User-Manual.pdf'
+        self.assertIsNotNone(finders.find(path))
+        self.assertContains(self.client.get(reverse('landing_page')), f'href="{static(path)}"', count=2)
 
     def test_public_map_payload_matches_researcher_hcc_and_exposes_only_public_summary(self):
         site = self.site('Reviewed reef', [[['Hard Coral'] * 10], [['Other Substrate'] * 10]])

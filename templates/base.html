@@ -12,7 +12,7 @@
     <link
         href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/custom.css' %}?v=17">
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}?v=18">
     {% block extra_css %}{% endblock %}
     <script>
         // Apply the saved sidebar-collapsed state before the body paints so the
@@ -52,6 +52,7 @@
             <ul class="footer-slim-links">
                 <li><a href="{% url 'public_dashboard' %}">Public Dashboard</a></li>
                 <li><a href="{{ home }}#hcc-scale">HCC Scale</a></li>
+                <li><a href="{{ home }}#user-manual">User Manual</a></li>
                 <li>Contact: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></li>
             </ul>
             <p class="footer-note">HCC results are AI-assisted estimates; validate with field data.</p>
@@ -82,6 +83,7 @@
                         <li><a href="{{ home }}#how-it-works">How It Works</a></li>
                         <li><a href="{{ home }}#demo">Watch the Demo</a></li>
                         <li><a href="{{ home }}#previews">Screenshots</a></li>
+                        <li><a href="{{ home }}#user-manual">User Manual</a></li>
                         <li><a href="{{ home }}#hcc-scale">Hard Coral Cover (HCC) Scale</a></li>
                     </ul>
                 </nav>
